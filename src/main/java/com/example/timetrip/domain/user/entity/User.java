@@ -38,6 +38,15 @@ public class User {
     @Column(length = 100)
     private String providerId;
 
+    public void updateProfile(String nickname, String profileImageUrl) {
+        this.nickname = nickname;
+        this.profileImageUrl = profileImageUrl;
+    }
+
+    public void updateLastLoginAt() {
+        this.lastLoginAt = LocalDateTime.now();
+    }
+
     public enum Provider {
         kakao, google
     }
