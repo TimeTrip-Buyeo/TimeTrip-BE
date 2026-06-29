@@ -2,7 +2,7 @@ package com.example.timetrip.global.jwt;
 
 import com.example.timetrip.global.auth.LoginUser;
 import com.example.timetrip.global.exception.AuthException;
-import com.example.timetrip.global.exception.JwtErrorCode;
+import com.example.timetrip.global.exception.SecurityErrorCode;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jws;
@@ -14,6 +14,7 @@ import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Date;
 
@@ -78,7 +79,7 @@ public class JwtProvider {
                     .parseSignedClaims(token);
         } catch (JwtException e) {
             log.error("JWT {} 오류: {}", e.getClass(), e.getMessage());
-            throw new AuthException(JwtErrorCode.INVALID_TOKEN);
+            throw new AuthException(SecurityErrorCode.INVALID_TOKEN);
         }
     }
 
@@ -88,5 +89,12 @@ public class JwtProvider {
 
     public String getLoginId(String token) {
         return getClaims(token).getPayload().getSubject();
+    }
+
+    // 토큰의 남은 만료 시간 반환 (블랙리스트 TTL 계산용)
+    public Duration getRemainingExpiration(String token) {
+        Date expiration = getClaims(token).getPayload().getExpiration();
+        long remaining = expiration.getTime() - System.currentTimeMillis();
+        return Duration.ofMillis(Math.max(0, remaining));
     }
 }

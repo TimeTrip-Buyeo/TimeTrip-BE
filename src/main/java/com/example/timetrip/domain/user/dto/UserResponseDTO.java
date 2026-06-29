@@ -16,8 +16,6 @@ public class UserResponseDTO {
     @Builder
     public static class UserInfoResponse {
         private Long id;
-        private String nickname;
-        private String profileImageUrl;
-        private String language;
+        private String name;
     }
 }
