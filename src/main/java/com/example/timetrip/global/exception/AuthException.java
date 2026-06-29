@@ -1,14 +1,10 @@
 package com.example.timetrip.global.exception;
 
-import lombok.Getter;
+import com.example.timetrip.global.apiPayload.exception.base.FailureException;
 
-@Getter
-public class AuthException extends RuntimeException {
-
-    private final JwtErrorCode errorCode;
+public class AuthException extends FailureException {
 
     public AuthException(JwtErrorCode errorCode) {
-        super(errorCode.getMessage());
-        this.errorCode = errorCode;
+        super(errorCode);
     }
 }

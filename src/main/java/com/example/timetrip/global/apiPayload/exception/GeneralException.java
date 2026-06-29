@@ -1,0 +1,14 @@
+package com.example.timetrip.global.apiPayload.exception;
+
+import com.example.timetrip.global.apiPayload.code.BaseErrorCode;
+import lombok.Getter;
+
+@Getter
+public class GeneralException extends RuntimeException {
+
+    private final BaseErrorCode baseErrorCode;
+
+    public GeneralException(BaseErrorCode baseErrorCode) {
+        this.baseErrorCode = baseErrorCode;
+    }
+}
