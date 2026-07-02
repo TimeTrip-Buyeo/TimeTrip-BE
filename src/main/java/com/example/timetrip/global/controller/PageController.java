@@ -16,9 +16,13 @@ public class PageController {
     @GetMapping("/home")
     public String homePage(@RequestParam(required = false) String nickname,
                            @RequestParam(required = false) Long userId,
+                           @RequestParam(required = false) String accessToken,
+                           @RequestParam(required = false) String refreshToken,
                            Model model) {
         model.addAttribute("nickname", nickname);
         model.addAttribute("userId", userId);
+        model.addAttribute("accessToken", accessToken);
+        model.addAttribute("refreshToken", refreshToken);
         return "home";
     }
 }
