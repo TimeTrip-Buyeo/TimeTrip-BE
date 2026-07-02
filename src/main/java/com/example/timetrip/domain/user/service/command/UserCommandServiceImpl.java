@@ -50,27 +50,12 @@ public class UserCommandServiceImpl implements UserCommandService {
     }
 
     @Override
-    public UserResponseDTO.LoginResponse reissue(String accessToken, String refreshToken) {
-        // Access Token 블랙리스트 확인 (로그아웃된 경우)
-        if (blacklistTokenRepository.isBlacklisted(accessToken)) {
-            throw new AuthException(SecurityErrorCode.BLACKLISTED_TOKEN);
-        }
-
-        // Refresh Token 서명/만료 검증
+    public UserResponseDTO.LoginResponse reissue(String refreshToken) {
         if (!jwtProvider.isValid(refreshToken)) {
             throw new AuthException(SecurityErrorCode.INVALID_TOKEN);
         }
 
         Long userId = jwtProvider.getUserId(refreshToken);
-
-        // Redis에 저장된 Refresh Token 조회
-        String savedToken = refreshTokenRepository.find(userId)
-                .orElseThrow(() -> new AuthException(SecurityErrorCode.REFRESH_TOKEN_NOT_FOUND));
-
-        // 요청 토큰 vs 저장 토큰 비교
-        if (!savedToken.equals(refreshToken)) {
-            throw new AuthException(SecurityErrorCode.REFRESH_TOKEN_MISMATCH);
-        }
 
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new AuthException(SecurityErrorCode.INVALID_TOKEN));
@@ -80,7 +65,6 @@ public class UserCommandServiceImpl implements UserCommandService {
         String newAccessToken = jwtProvider.createAccessToken(loginUser);
         String newRefreshToken = jwtProvider.createRefreshToken(loginUser);
 
-        // Refresh Token Rotation
         refreshTokenRepository.save(userId, newRefreshToken, REFRESH_TOKEN_TTL);
 
         return UserResponseDTO.LoginResponse.builder()

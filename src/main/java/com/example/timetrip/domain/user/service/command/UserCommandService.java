@@ -8,7 +8,7 @@ public interface UserCommandService {
 
     User saveOrUpdate(OAuth2UserInfo userInfo, User.Provider provider);
 
-    UserResponseDTO.LoginResponse reissue(String accessToken, String refreshToken);
+    UserResponseDTO.LoginResponse reissue(String refreshToken);
 
     void logout(Long userId, String accessToken);
 }
