@@ -2,6 +2,7 @@ package com.example.timetrip.global.oauth2;
 
 import com.example.timetrip.global.jwt.JwtProvider;
 import com.example.timetrip.global.jwt.RefreshTokenRepository;
+import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -9,9 +10,9 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.web.authentication.SimpleUrlAuthenticationSuccessHandler;
 import org.springframework.stereotype.Component;
-import org.springframework.web.util.UriComponentsBuilder;
-
 import java.io.IOException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 
 @Component
@@ -36,11 +37,16 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
 
         refreshTokenRepository.save(oAuth2User.getId(), refreshToken, REFRESH_TOKEN_TTL);
 
-        String targetUrl = UriComponentsBuilder.fromUriString(redirectUri)
-                .queryParam("accessToken", accessToken)
-                .queryParam("refreshToken", refreshToken)
-                .build().toUriString();
+        // 테스트용: /home 페이지로 리다이렉트 (닉네임, userId 쿼리파라미터로 전달)
+        // 프론트 연동 후 아래로 교체:
+        // String targetUrl = UriComponentsBuilder.fromUriString(redirectUri)
+        //         .queryParam("accessToken", accessToken)
+        //         .queryParam("refreshToken", refreshToken)
+        //         .build().toUriString();
+        String encodedNickname = URLEncoder.encode(oAuth2User.getName(), StandardCharsets.UTF_8);
+        String targetUrl = "/home?nickname=" + encodedNickname + "&userId=" + oAuth2User.getId();
 
-        getRedirectStrategy().sendRedirect(request, response, targetUrl);
+        response.setStatus(HttpServletResponse.SC_FOUND);
+        response.setHeader("Location", targetUrl);
     }
 }
