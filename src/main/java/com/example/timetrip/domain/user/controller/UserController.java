@@ -2,13 +2,13 @@ package com.example.timetrip.domain.user.controller;
 
 import com.example.timetrip.domain.user.annotation.CurrentUser;
 import com.example.timetrip.domain.user.converter.UserConverter;
-import com.example.timetrip.domain.user.dto.UserRequestDTO;
 import com.example.timetrip.domain.user.dto.UserResponseDTO;
 import com.example.timetrip.domain.user.entity.User;
 import com.example.timetrip.domain.user.service.command.UserCommandService;
 import com.example.timetrip.global.apiPayload.ApiResponse;
 import com.example.timetrip.global.apiPayload.code.base.SuccessCode;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
@@ -23,12 +23,12 @@ public class UserController {
 
     private final UserCommandService userCommandService;
 
-    @Operation(summary = "토큰 재발급", description = "accessToken과 refreshToken을 기입하여 새로운 토큰을 발급받습니다.")
+    @Operation(summary = "토큰 재발급", description = "Refresh-Token 헤더의 refreshToken으로 새로운 accessToken과 refreshToken을 발급받습니다.")
+    @Parameter(name = "Refresh-Token", description = "리프레시 토큰", required = true)
     @PostMapping("/auth/token")
     public ApiResponse<UserResponseDTO.LoginResponse> reissue(
-            @RequestBody UserRequestDTO.ReissueRequest request) {
-        return ApiResponse.onSuccess(
-                userCommandService.reissue(request.getAccessToken(), request.getRefreshToken()));
+            @RequestHeader("Refresh-Token") String refreshToken) {
+        return ApiResponse.onSuccess(userCommandService.reissue(refreshToken));
     }
 
     @Operation(summary = "로그아웃", description = "Access Token을 블랙리스트에 등록하고 Refresh Token을 삭제합니다.",
