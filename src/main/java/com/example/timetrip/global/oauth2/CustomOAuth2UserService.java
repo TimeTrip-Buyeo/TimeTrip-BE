@@ -6,6 +6,7 @@ import com.example.timetrip.global.oauth2.userinfo.GoogleOAuth2UserInfo;
 import com.example.timetrip.global.oauth2.userinfo.KakaoOAuth2UserInfo;
 import com.example.timetrip.global.oauth2.userinfo.OAuth2UserInfo;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.oauth2.client.userinfo.DefaultOAuth2UserService;
 import org.springframework.security.oauth2.client.userinfo.OAuth2UserRequest;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
@@ -14,6 +15,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.Map;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class CustomOAuth2UserService extends DefaultOAuth2UserService {
@@ -27,10 +29,15 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
         String registrationId = userRequest.getClientRegistration().getRegistrationId();
         Map<String, Object> attributes = oAuth2User.getAttributes();
 
+        log.info("OAuth2 로그인 시도 - provider: {}", registrationId);
+        log.info("OAuth2 attributes: {}", attributes);
+
         OAuth2UserInfo userInfo = resolveUserInfo(registrationId, attributes);
         User.Provider provider = User.Provider.valueOf(registrationId);
 
         User user = userCommandService.saveOrUpdate(userInfo, provider);
+
+        log.info("OAuth2 로그인 성공 - userId: {}, nickname: {}", user.getId(), user.getNickname());
 
         return new CustomOAuth2User(user, attributes);
     }
