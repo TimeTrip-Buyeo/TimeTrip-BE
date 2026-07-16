@@ -1,0 +1,57 @@
+package com.example.timetrip.domain.user.controller;
+
+import com.example.timetrip.domain.user.annotation.CurrentUser;
+import com.example.timetrip.domain.user.converter.UserConverter;
+import com.example.timetrip.domain.user.dto.UserResponseDTO;
+import com.example.timetrip.domain.user.entity.User;
+import com.example.timetrip.domain.user.service.command.UserCommandService;
+import com.example.timetrip.global.apiPayload.ApiResponse;
+import com.example.timetrip.global.apiPayload.code.base.SuccessCode;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
+import lombok.RequiredArgsConstructor;
+import org.springframework.util.StringUtils;
+import org.springframework.web.bind.annotation.*;
+
+@Tag(name = "User", description = "사용자 관련 API")
+@RestController
+@RequiredArgsConstructor
+public class UserController {
+
+    private final UserCommandService userCommandService;
+
+    @Operation(summary = "토큰 재발급", description = "Refresh-Token 헤더의 refreshToken으로 새로운 accessToken과 refreshToken을 발급받습니다.")
+    @Parameter(name = "Refresh-Token", description = "리프레시 토큰", required = true)
+    @PostMapping("/auth/token")
+    public ApiResponse<UserResponseDTO.LoginResponse> reissue(
+            @RequestHeader("Refresh-Token") String refreshToken) {
+        return ApiResponse.onSuccess(userCommandService.reissue(refreshToken));
+    }
+
+    @Operation(summary = "로그아웃", description = "Access Token을 블랙리스트에 등록하고 Refresh Token을 삭제합니다.",
+            security = @SecurityRequirement(name = "bearerAuth"))
+    @PostMapping("/auth/logout")
+    public ApiResponse<Void> logout(@CurrentUser User user, HttpServletRequest request) {
+        String accessToken = resolveToken(request);
+        userCommandService.logout(user.getId(), accessToken);
+        return ApiResponse.of(SuccessCode._NO_CONTENT, null);
+    }
+
+    @Operation(summary = "내 정보 조회", description = "accessToken을 통해 로그인한 사용자 정보를 조회합니다.",
+            security = @SecurityRequirement(name = "bearerAuth"))
+    @GetMapping("/users")
+    public ApiResponse<UserResponseDTO.UserInfoResponse> getMyInfo(@CurrentUser User user) {
+        return ApiResponse.onSuccess(UserConverter.toUserInfoResponse(user));
+    }
+
+    private String resolveToken(HttpServletRequest request) {
+        String bearer = request.getHeader("Authorization");
+        if (StringUtils.hasText(bearer) && bearer.startsWith("Bearer ")) {
+            return bearer.substring(7);
+        }
+        return null;
+    }
+}
