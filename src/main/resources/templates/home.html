@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>TimeTrip 홈</title>
+    <style>
+        body { font-family: sans-serif; padding: 30px; }
+        .token-box { background: #f4f4f4; padding: 12px; border-radius: 6px; word-break: break-all; margin: 8px 0; }
+        button { margin-left: 8px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <h2>로그인 성공!</h2>
+    <p th:text="'안녕하세요, ' + ${nickname} + '님 (userId: ' + ${userId} + ')'"></p>
+
+    <h3>AccessToken</h3>
+    <div class="token-box" id="accessToken" th:text="${accessToken}"></div>
+    <button onclick="copyToken('accessToken')">복사</button>
+
+    <h3>RefreshToken</h3>
+    <div class="token-box" id="refreshToken" th:text="${refreshToken}"></div>
+    <button onclick="copyToken('refreshToken')">복사</button>
+
+    <br><br>
+    <a href="/swagger-ui.html">Swagger로 이동</a>
+
+    <script>
+        function copyToken(id) {
+            const text = document.getElementById(id).innerText;
+            navigator.clipboard.writeText(text).then(() => alert(id + ' 복사됨!'));
+        }
+    </script>
+</body>
+</html>
