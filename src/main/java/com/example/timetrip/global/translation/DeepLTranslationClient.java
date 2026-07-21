@@ -12,10 +12,13 @@ import org.springframework.web.reactive.function.BodyInserters;
 import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Mono;
 
+import java.time.Duration;
+
 @Component
 public class DeepLTranslationClient implements TranslationClient {
 
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+    private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(10);
 
     @Value("${translate.deepl.apiKey:}")
     private String apiKey;
@@ -55,7 +58,7 @@ public class DeepLTranslationClient implements TranslationClient {
                 .retrieve()
                 .bodyToMono(String.class)
                 .onErrorResume(e -> Mono.empty())
-                .block();
+                .block(REQUEST_TIMEOUT);
 
         if (body == null) {
             return null;

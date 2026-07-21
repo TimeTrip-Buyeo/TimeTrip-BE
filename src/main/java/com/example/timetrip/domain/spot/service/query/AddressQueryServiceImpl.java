@@ -12,12 +12,15 @@ import org.springframework.web.reactive.function.client.WebClient;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 
 @Service
 @RequiredArgsConstructor
 public class AddressQueryServiceImpl implements AddressQueryService {
+
+    private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(10);
 
     private final OpenApiWebClient openApiWebClient;
     private final ObjectMapper objectMapper = new ObjectMapper();
@@ -42,7 +45,7 @@ public class AddressQueryServiceImpl implements AddressQueryService {
                         .build())
                 .retrieve()
                 .bodyToMono(String.class)
-                .block();
+                .block(REQUEST_TIMEOUT);
 
         if (body == null) {
             return List.of();
@@ -86,7 +89,7 @@ public class AddressQueryServiceImpl implements AddressQueryService {
                         .build())
                 .retrieve()
                 .bodyToMono(String.class)
-                .block();
+                .block(REQUEST_TIMEOUT);
 
         if (body == null) {
             return null;
@@ -146,7 +149,7 @@ public class AddressQueryServiceImpl implements AddressQueryService {
                         .build())
                 .retrieve()
                 .bodyToMono(String.class)
-                .block();
+                .block(REQUEST_TIMEOUT);
 
         if (body == null) {
             return List.of();
