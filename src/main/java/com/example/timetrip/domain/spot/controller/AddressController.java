@@ -3,6 +3,7 @@ package com.example.timetrip.domain.spot.controller;
 import com.example.timetrip.domain.spot.dto.SpotRequestDTO;
 import com.example.timetrip.domain.spot.dto.SpotResponseDTO;
 import com.example.timetrip.domain.spot.service.query.AddressQueryService;
+import com.example.timetrip.global.apiPayload.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -23,8 +24,8 @@ public class AddressController {
 
     @GetMapping("/search")
     @Operation(summary = "장소 검색", description = "키워드로 관광공사 Open API를 조회해 이름, 주소, 위도, 경도를 반환합니다.")
-    public List<SpotResponseDTO.AddressSearchResponse> search(@RequestParam String query) {
-        return addressQueryService.search(query);
+    public ApiResponse<List<SpotResponseDTO.AddressSearchResponse>> search(@RequestParam String query) {
+        return ApiResponse.onSuccess(addressQueryService.search(query));
     }
 
     @GetMapping("/nearby-names")
@@ -33,12 +34,12 @@ public class AddressController {
             description = "위경도 기준으로 언어별(EN/JP/ZH) 관광공사 Open API에서 가까운 후보(제목, 거리)를 반환합니다. "
                     + "언어별 API는 국문 API와 contentId 체계가 달라 이름으로 직접 매칭할 수 없어, 좌표로 후보를 찾은 뒤 사람이 정확한 항목을 골라야 합니다."
     )
-    public List<SpotResponseDTO.NearbyNameCandidate> nearbyNames(
+    public ApiResponse<List<SpotResponseDTO.NearbyNameCandidate>> nearbyNames(
             @RequestParam SpotRequestDTO.TourLanguage lang,
             @RequestParam Double latitude,
             @RequestParam Double longitude,
             @RequestParam(defaultValue = "1000") int radius
     ) {
-        return addressQueryService.searchNearby(lang, latitude, longitude, radius);
+        return ApiResponse.onSuccess(addressQueryService.searchNearby(lang, latitude, longitude, radius));
     }
 }
