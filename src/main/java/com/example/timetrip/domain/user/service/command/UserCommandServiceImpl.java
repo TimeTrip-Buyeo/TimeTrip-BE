@@ -67,10 +67,7 @@ public class UserCommandServiceImpl implements UserCommandService {
 
         refreshTokenRepository.save(userId, newRefreshToken, REFRESH_TOKEN_TTL);
 
-        return UserResponseDTO.LoginResponse.builder()
-                .accessToken(newAccessToken)
-                .refreshToken(newRefreshToken)
-                .build();
+        return new UserResponseDTO.LoginResponse(newAccessToken, newRefreshToken);
     }
 
     @Override

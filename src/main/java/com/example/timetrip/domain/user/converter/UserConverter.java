@@ -6,9 +6,6 @@ import com.example.timetrip.domain.user.entity.User;
 public class UserConverter {
 
     public static UserResponseDTO.UserInfoResponse toUserInfoResponse(User user) {
-        return UserResponseDTO.UserInfoResponse.builder()
-                .id(user.getId())
-                .name(user.getNickname())
-                .build();
+        return new UserResponseDTO.UserInfoResponse(user.getId(), user.getNickname());
     }
 }

@@ -58,6 +58,6 @@ public class Spot {
     }
 
     public enum SpotType {
-        main, tour
+        MAIN, TOUR
     }
 }
