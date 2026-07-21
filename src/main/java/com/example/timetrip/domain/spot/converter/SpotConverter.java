@@ -1,22 +1,12 @@
-package com.example.timetrip.domain.spot.dto.response;
+package com.example.timetrip.domain.spot.converter;
 
+import com.example.timetrip.domain.spot.dto.SpotResponseDTO;
 import com.example.timetrip.domain.spot.entity.Spot;
 
-public record SpotResponse(
-        Long id,
-        String nameKo,
-        String nameEn,
-        String nameJp,
-        String nameZh,
-        Double latitude,
-        Double longitude,
-        String address,
-        String thumbnailUrl,
-        Spot.SpotType spotType
-) {
+public class SpotConverter {
 
-    public static SpotResponse from(Spot spot) {
-        return new SpotResponse(
+    public static SpotResponseDTO.SpotResponse toSpotResponse(Spot spot) {
+        return new SpotResponseDTO.SpotResponse(
                 spot.getId(),
                 spot.getNameKo(),
                 spot.getNameEn(),

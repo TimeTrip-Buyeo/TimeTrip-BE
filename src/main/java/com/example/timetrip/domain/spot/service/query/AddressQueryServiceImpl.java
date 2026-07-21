@@ -1,9 +1,7 @@
-package com.example.timetrip.domain.spot.service;
+package com.example.timetrip.domain.spot.service.query;
 
-import com.example.timetrip.domain.spot.dto.request.TourLanguage;
-import com.example.timetrip.domain.spot.dto.response.AddressSearchResponse;
-import com.example.timetrip.domain.spot.dto.response.NearbyNameCandidate;
-import com.example.timetrip.domain.spot.dto.response.TourDetailResponse;
+import com.example.timetrip.domain.spot.dto.SpotRequestDTO;
+import com.example.timetrip.domain.spot.dto.SpotResponseDTO;
 import com.example.timetrip.global.openapi.OpenApiWebClient;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -19,7 +17,7 @@ import java.util.List;
 
 @Service
 @RequiredArgsConstructor
-public class AddressSearchService {
+public class AddressQueryServiceImpl implements AddressQueryService {
 
     private final OpenApiWebClient openApiWebClient;
     private final ObjectMapper objectMapper = new ObjectMapper();
@@ -27,7 +25,8 @@ public class AddressSearchService {
     @Value("${openapi.tour.serviceKey}")
     private String serviceKey;
 
-    public List<AddressSearchResponse> search(String query) {
+    @Override
+    public List<SpotResponseDTO.AddressSearchResponse> search(String query) {
         // uriBuilderFactory가 EncodingMode.NONE이라 serviceKey/keyword 모두 직접 인코딩해야 한다.
         String encodedServiceKey = URLEncoder.encode(serviceKey, StandardCharsets.UTF_8);
         String encodedKeyword = URLEncoder.encode(query, StandardCharsets.UTF_8);
@@ -62,7 +61,7 @@ public class AddressSearchService {
         // items is "" when there are no results, and a bare object (not an array) when there is exactly one.
         JsonNode itemNode = root.path("response").path("body").path("items").path("item");
 
-        List<AddressSearchResponse> results = new ArrayList<>();
+        List<SpotResponseDTO.AddressSearchResponse> results = new ArrayList<>();
         if (itemNode.isArray()) {
             itemNode.forEach(item -> addIfValid(results, item));
         } else if (itemNode.isObject()) {
@@ -71,7 +70,8 @@ public class AddressSearchService {
         return results;
     }
 
-    public TourDetailResponse getDetail(String contentId) {
+    @Override
+    public SpotResponseDTO.TourDetailResponse getDetail(String contentId) {
         // uriBuilderFactory가 EncodingMode.NONE이라 serviceKey를 직접 인코딩해야 한다. contentId는 숫자라 인코딩 불필요.
         String encodedServiceKey = URLEncoder.encode(serviceKey, StandardCharsets.UTF_8);
 
@@ -115,7 +115,7 @@ public class AddressSearchService {
         }
 
         String firstImage = item.path("firstimage").asText(null);
-        return new TourDetailResponse(
+        return new SpotResponseDTO.TourDetailResponse(
                 item.path("contentid").asText(null),
                 item.path("addr1").asText(null),
                 Double.parseDouble(mapY),
@@ -126,7 +126,8 @@ public class AddressSearchService {
 
     // 언어별 TourAPI(EngService2/JpnService2/ChsService2)는 KorService2와 contentId 체계가 달라
     // 이름으로 직접 매칭할 수 없다. 대신 좌표 기준으로 후보를 찾아 사람이 고르게 한다.
-    public List<NearbyNameCandidate> searchNearby(TourLanguage language, double latitude, double longitude, int radius) {
+    @Override
+    public List<SpotResponseDTO.NearbyNameCandidate> searchNearby(SpotRequestDTO.TourLanguage language, double latitude, double longitude, int radius) {
         String encodedServiceKey = URLEncoder.encode(serviceKey, StandardCharsets.UTF_8);
         WebClient client = tourWebClientFor(language);
 
@@ -160,7 +161,7 @@ public class AddressSearchService {
 
         JsonNode itemNode = root.path("response").path("body").path("items").path("item");
 
-        List<NearbyNameCandidate> results = new ArrayList<>();
+        List<SpotResponseDTO.NearbyNameCandidate> results = new ArrayList<>();
         if (itemNode.isArray()) {
             itemNode.forEach(item -> addNearbyIfValid(results, item));
         } else if (itemNode.isObject()) {
@@ -169,7 +170,7 @@ public class AddressSearchService {
         return results;
     }
 
-    private WebClient tourWebClientFor(TourLanguage language) {
+    private WebClient tourWebClientFor(SpotRequestDTO.TourLanguage language) {
         return switch (language) {
             case EN -> openApiWebClient.getEnglishTourWebClient();
             case JP -> openApiWebClient.getJapaneseTourWebClient();
@@ -177,26 +178,26 @@ public class AddressSearchService {
         };
     }
 
-    private void addNearbyIfValid(List<NearbyNameCandidate> results, JsonNode item) {
+    private void addNearbyIfValid(List<SpotResponseDTO.NearbyNameCandidate> results, JsonNode item) {
         String title = item.path("title").asText(null);
         if (title == null || title.isBlank()) {
             return;
         }
-        results.add(new NearbyNameCandidate(
+        results.add(new SpotResponseDTO.NearbyNameCandidate(
                 item.path("contentid").asText(null),
                 title,
                 item.path("dist").asDouble(0)
         ));
     }
 
-    private void addIfValid(List<AddressSearchResponse> results, JsonNode item) {
+    private void addIfValid(List<SpotResponseDTO.AddressSearchResponse> results, JsonNode item) {
         String mapX = item.path("mapx").asText(null);
         String mapY = item.path("mapy").asText(null);
         if (mapX == null || mapX.isBlank() || mapY == null || mapY.isBlank()) {
             return;
         }
 
-        results.add(new AddressSearchResponse(
+        results.add(new SpotResponseDTO.AddressSearchResponse(
                 item.path("contentid").asText(null),
                 item.path("title").asText(null),
                 item.path("addr1").asText(null),

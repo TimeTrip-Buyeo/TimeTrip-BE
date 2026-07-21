@@ -47,7 +47,7 @@ public class DeepLTranslationClient implements TranslationClient {
         form.add("source_lang", "KO");
 
         // WebClient(WebFlux)의 기본 Jackson 3 디코더와 com.fasterxml.jackson DTO 간 타입 불일치를 피하기 위해
-        // 문자열로 받아서 직접 파싱한다 (AddressSearchService와 동일한 패턴).
+        // 문자열로 받아서 직접 파싱한다 (AddressQueryServiceImpl와 동일한 패턴).
         String body = webClient.post()
                 .uri("/v2/translate")
                 .contentType(MediaType.APPLICATION_FORM_URLENCODED)
