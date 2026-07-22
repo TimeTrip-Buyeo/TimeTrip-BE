@@ -47,7 +47,8 @@ public class SpotController {
     }
 
     @PatchMapping("/{id}")
-    @Operation(summary = "스팟 수정", description = "id로 스팟을 조회해 요청에 담긴 필드만 부분 수정합니다. null인 필드는 변경하지 않습니다.")
+    @Operation(summary = "스팟 수정", description = "id로 스팟을 조회해 요청에 담긴 필드만 부분 수정합니다. "
+            + "필드를 아예 보내지 않으면 변경하지 않고, nameEn/nameJp/nameZh/thumbnailUrl은 값을 null로 명시하면 지웁니다.")
     public ApiResponse<SpotResponseDTO.SpotResponse> update(@PathVariable Long id, @RequestBody SpotRequestDTO.SpotUpdateRequest request) {
         return ApiResponse.onSuccess(spotCommandService.update(id, request));
     }
