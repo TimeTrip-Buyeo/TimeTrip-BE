@@ -3,6 +3,7 @@ package com.example.timetrip.global.translation;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.PostConstruct;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
@@ -14,6 +15,7 @@ import reactor.core.publisher.Mono;
 
 import java.time.Duration;
 
+@Slf4j
 @Component
 public class DeepLTranslationClient implements TranslationClient {
 
@@ -24,9 +26,16 @@ public class DeepLTranslationClient implements TranslationClient {
     private String apiKey;
 
     private WebClient webClient;
+    private boolean enabled;
 
     @PostConstruct
     private void init() {
+        enabled = !apiKey.isBlank();
+        if (!enabled) {
+            log.warn("translate.deepl.apiKey가 설정되지 않았습니다. 자동 번역 없이 이름 필드가 null로 저장됩니다.");
+            return;
+        }
+
         // Free 플랜 키는 ":fx"로 끝나고, api-free.deepl.com 엔드포인트를 써야 한다.
         String baseUrl = apiKey.endsWith(":fx")
                 ? "https://api-free.deepl.com"
@@ -40,7 +49,7 @@ public class DeepLTranslationClient implements TranslationClient {
 
     @Override
     public String translate(String text, String targetLang) {
-        if (text == null || text.isBlank()) {
+        if (!enabled || text == null || text.isBlank()) {
             return null;
         }
 
