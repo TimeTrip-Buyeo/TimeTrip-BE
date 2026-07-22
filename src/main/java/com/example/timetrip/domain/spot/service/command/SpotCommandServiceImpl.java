@@ -16,7 +16,6 @@ import java.util.List;
 
 @Service
 @RequiredArgsConstructor
-@Transactional
 public class SpotCommandServiceImpl implements SpotCommandService {
 
     private final SpotRepository spotRepository;
@@ -24,6 +23,7 @@ public class SpotCommandServiceImpl implements SpotCommandService {
     private final TranslationClient translationClient;
 
     @Override
+    @Transactional
     public SpotResponseDTO.SpotResponse create(SpotRequestDTO.SpotCreateRequest request) {
         List<SpotResponseDTO.AddressSearchResponse> results = addressQueryService.search(request.query());
         if (results.isEmpty()) {
@@ -52,6 +52,7 @@ public class SpotCommandServiceImpl implements SpotCommandService {
     }
 
     @Override
+    @Transactional
     public SpotResponseDTO.SpotResponse registerByContentId(SpotRequestDTO.SpotRegisterRequest request) {
         SpotResponseDTO.TourDetailResponse detail = addressQueryService.getDetail(request.contentId());
         if (detail == null) {
@@ -74,6 +75,7 @@ public class SpotCommandServiceImpl implements SpotCommandService {
     }
 
     @Override
+    @Transactional
     public SpotResponseDTO.SpotResponse update(Long id, SpotRequestDTO.SpotUpdateRequest request) {
         Spot spot = spotRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("스팟을 찾을 수 없습니다: id=" + id));
@@ -85,6 +87,9 @@ public class SpotCommandServiceImpl implements SpotCommandService {
         return SpotConverter.toSpotResponse(spot);
     }
 
+    // 이 메서드에는 의도적으로 @Transactional을 붙이지 않는다. 붙이면 전체 항목이 하나의 트랜잭션으로 묶여
+    // 한 항목의 예외가 전체 롤백 마킹으로 이어질 수 있다. create() 호출은 self-invocation이라 프록시를 안 거치지만,
+    // 실제 쓰기는 spotRepository.save()가 자체 트랜잭션으로 처리하므로 항목별 독립성은 유지된다.
     @Override
     public SpotResponseDTO.SpotBulkCreateResponse createBulk(List<SpotRequestDTO.SpotCreateRequest> requests) {
         List<SpotResponseDTO.SpotResponse> created = new ArrayList<>();
