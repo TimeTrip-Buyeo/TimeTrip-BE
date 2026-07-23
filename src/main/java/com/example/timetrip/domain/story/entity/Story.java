@@ -40,6 +40,6 @@ public class Story {
     private StoryType storyType;
 
     public enum StoryType {
-        special, normal
+        SPECIAL, NORMAL
     }
 }

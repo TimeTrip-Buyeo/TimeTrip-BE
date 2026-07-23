@@ -66,6 +66,6 @@ public class CollectionItem {
     private String beforeImageUrl;
 
     public enum ItemType {
-        character, artifact
+        CHARACTER, ARTIFACT
     }
 }

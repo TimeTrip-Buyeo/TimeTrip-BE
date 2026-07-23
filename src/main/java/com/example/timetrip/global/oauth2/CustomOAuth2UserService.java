@@ -33,7 +33,7 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
         log.info("OAuth2 attributes: {}", attributes);
 
         OAuth2UserInfo userInfo = resolveUserInfo(registrationId, attributes);
-        User.Provider provider = User.Provider.valueOf(registrationId);
+        User.Provider provider = User.Provider.valueOf(registrationId.toUpperCase());
 
         User user = userCommandService.saveOrUpdate(userInfo, provider);
 
