@@ -20,9 +20,5 @@ openapi:
   tour:
     serviceKey: ${TOUR_API_SERVICE_KEY}    # 공공데이터포털 관광정보 서비스 디코딩(Decoding) 키 — 코드에서 직접 URL 인코딩함
 
-translate:
-  deepl:
-    apiKey: ${TRANSLATE_API_KEY:}    # DeepL Authentication Key (Free 플랜은 ":fx"로 끝남). 비워두면 DeepL 미사용.
-
 server:
   port: 8081
