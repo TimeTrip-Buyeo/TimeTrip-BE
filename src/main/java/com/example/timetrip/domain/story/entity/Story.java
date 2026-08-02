@@ -20,8 +20,13 @@ public class Story {
     @JoinColumn(name = "spot_id", nullable = false)
     private Spot spot;
 
-    @Column(nullable = false)
-    private Integer monthId;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 10)
+    private StoryType storyType;
+
+    // SPECIAL 타입에서 이 스토리가 노출되는 달(1~12) 구간. NORMAL은 항상 노출되므로 null.
+    private Integer startMonth;
+    private Integer endMonth;
 
     @Column(length = 200)
     private String titleKo;
@@ -35,9 +40,21 @@ public class Story {
     @Column(length = 200)
     private String titleZh;
 
-    @Enumerated(EnumType.STRING)
-    @Column(length = 10)
-    private StoryType storyType;
+    @Column(columnDefinition = "TEXT")
+    private String contentKo;
+
+    @Column(columnDefinition = "TEXT")
+    private String contentEn;
+
+    @Column(columnDefinition = "TEXT")
+    private String contentJa;
+
+    @Column(columnDefinition = "TEXT")
+    private String contentZh;
+
+    public boolean coversMonth(int month) {
+        return storyType == StoryType.NORMAL || (startMonth <= month && month <= endMonth);
+    }
 
     public enum StoryType {
         SPECIAL, NORMAL
