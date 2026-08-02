@@ -17,29 +17,4 @@ public class SpotResponseDTO {
             Spot.SpotType spotType
     ) {
     }
-
-    public record AddressSearchResponse(
-            String contentId,
-            String placeName,
-            String address,
-            Double latitude,
-            Double longitude
-    ) {
-    }
-
-    public record NearbyNameCandidate(
-            String contentId,
-            String title,
-            Double distanceMeters
-    ) {
-    }
-
-    public record TourDetailResponse(
-            String contentId,
-            String address,
-            Double latitude,
-            Double longitude,
-            String thumbnailUrl
-    ) {
-    }
 }
