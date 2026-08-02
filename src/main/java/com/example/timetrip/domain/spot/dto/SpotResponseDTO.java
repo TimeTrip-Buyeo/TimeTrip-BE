@@ -2,8 +2,6 @@ package com.example.timetrip.domain.spot.dto;
 
 import com.example.timetrip.domain.spot.entity.Spot;
 
-import java.util.List;
-
 public class SpotResponseDTO {
 
     public record SpotResponse(
@@ -18,18 +16,6 @@ public class SpotResponseDTO {
             String thumbnailUrl,
             Spot.SpotType spotType
     ) {
-    }
-
-    public record SpotBulkCreateResponse(
-            List<SpotResponse> created,
-            List<Failure> failed
-    ) {
-
-        public record Failure(
-                String query,
-                String reason
-        ) {
-        }
     }
 
     public record AddressSearchResponse(
