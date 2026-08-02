@@ -32,7 +32,7 @@ public class SecurityConfig {
 
     private static final String[] WHITELIST = {
             "/swagger-ui/**",
-            "/api-docs/**",
+            "/v3/api-docs/**",
             "/swagger-ui.html",
             "/auth/token",
             "/oauth2/**",
