@@ -38,7 +38,8 @@ public class SecurityConfig {
             "/oauth2/**",
             "/login/oauth2/**",
             "/login",
-            "/home"
+            "/home",
+            "/api/spots/**"
     };
 
     @Bean
