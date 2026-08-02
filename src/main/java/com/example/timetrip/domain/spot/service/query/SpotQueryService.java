@@ -7,4 +7,8 @@ import java.util.List;
 public interface SpotQueryService {
 
     List<SpotResponseDTO.SpotResponse> getAll();
+
+    SpotResponseDTO.SpotResponse getById(Long id);
+
+    List<SpotResponseDTO.SpotResponse> getNearby(double latitude, double longitude);
 }
