@@ -50,6 +50,9 @@ dependencies {
 
 	// Thymeleaf (테스트용)
 	implementation 'org.springframework.boot:spring-boot-starter-thymeleaf'
+
+	// PostGIS (위경도 기반 반경 검색)
+	implementation 'org.hibernate.orm:hibernate-spatial'
 }
 
 tasks.named('test') {

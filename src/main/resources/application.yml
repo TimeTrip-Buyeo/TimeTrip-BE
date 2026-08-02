@@ -7,6 +7,10 @@ spring:
     password: ${DB_PASSWORD}            # 본인 DB 비밀번호
     driver-class-name: org.postgresql.Driver
 
+  sql:
+    init:
+      mode: always    # schema.sql(postgis 확장 활성화)을 Hibernate DDL 실행 전에 매번 적용
+
   jpa:
     hibernate:
       ddl-auto: update
