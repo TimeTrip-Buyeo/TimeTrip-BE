@@ -23,9 +23,9 @@ public class SelfiePhotoConverter {
         return new SelfiePhotoResponseDTO.SelfiePhotoSaveResponse(
                 selfiePhoto.getId(),
                 "/api/selfie-photos/" + selfiePhoto.getId() + "/file",
-                spot.getNameKo(),
+                resolveSpotName(spot, normalizedLanguage),
                 resolveStoryTitle(story, normalizedLanguage),
-                "장소: " + spot.getNameKo(),
+                resolveLocationLabel(spot, normalizedLanguage),
                 selfiePhoto.getTakenAt(),
                 true,
                 CollectionConverter.toAcquiredItemResponse(collectionItem, normalizedLanguage),
@@ -40,6 +40,25 @@ public class SelfiePhotoConverter {
             case "zh" -> fallback(story.getTitleZh(), story.getTitleKo());
             default -> story.getTitleKo();
         };
+    }
+
+    private static String resolveSpotName(Spot spot, String language) {
+        return switch (language) {
+            case "en" -> fallback(spot.getNameEn(), spot.getNameKo());
+            case "ja" -> fallback(spot.getNameJp(), spot.getNameKo());
+            case "zh" -> fallback(spot.getNameZh(), spot.getNameKo());
+            default -> spot.getNameKo();
+        };
+    }
+
+    private static String resolveLocationLabel(Spot spot, String language) {
+        String prefix = switch (language) {
+            case "en" -> "Location: ";
+            case "ja" -> "場所: ";
+            case "zh" -> "地点: ";
+            default -> "장소: ";
+        };
+        return prefix + resolveSpotName(spot, language);
     }
 
     private static String fallback(String value, String fallback) {
