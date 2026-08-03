@@ -5,7 +5,7 @@ import com.example.timetrip.domain.spotAdmin.dto.SpotAdminRequestDTO;
 
 public interface SpotAdminCommandService {
 
-    SpotResponseDTO.SpotResponse create(SpotAdminRequestDTO.SpotCreateRequest request);
+    SpotResponseDTO.SpotDetailResponse create(SpotAdminRequestDTO.SpotCreateRequest request);
 
-    SpotResponseDTO.SpotResponse registerByContentId(SpotAdminRequestDTO.SpotRegisterRequest request);
+    SpotResponseDTO.SpotDetailResponse registerByContentId(SpotAdminRequestDTO.SpotRegisterRequest request);
 }

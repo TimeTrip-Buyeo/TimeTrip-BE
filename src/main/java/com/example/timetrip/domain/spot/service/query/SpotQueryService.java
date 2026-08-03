@@ -8,5 +8,5 @@ public interface SpotQueryService {
 
     List<SpotResponseDTO.SpotResponse> getAll();
 
-    SpotResponseDTO.SpotResponse getById(Long id);
+    SpotResponseDTO.SpotDetailResponse getById(Long id);
 }

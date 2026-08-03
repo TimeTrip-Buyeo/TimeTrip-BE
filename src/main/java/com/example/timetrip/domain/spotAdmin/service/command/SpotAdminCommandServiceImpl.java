@@ -22,7 +22,7 @@ public class SpotAdminCommandServiceImpl implements SpotAdminCommandService {
 
     @Override
     @Transactional
-    public SpotResponseDTO.SpotResponse create(SpotAdminRequestDTO.SpotCreateRequest request) {
+    public SpotResponseDTO.SpotDetailResponse create(SpotAdminRequestDTO.SpotCreateRequest request) {
         List<SpotAdminResponseDTO.AddressSearchResponse> results = addressQueryService.search(request.query());
         if (results.isEmpty()) {
             throw new IllegalArgumentException("장소를 찾을 수 없습니다: " + request.query());
@@ -40,12 +40,12 @@ public class SpotAdminCommandServiceImpl implements SpotAdminCommandService {
                 .spotType(request.spotType())
                 .build();
 
-        return SpotConverter.toSpotResponse(spotRepository.save(spot));
+        return SpotConverter.toSpotDetailResponse(spotRepository.save(spot));
     }
 
     @Override
     @Transactional
-    public SpotResponseDTO.SpotResponse registerByContentId(SpotAdminRequestDTO.SpotRegisterRequest request) {
+    public SpotResponseDTO.SpotDetailResponse registerByContentId(SpotAdminRequestDTO.SpotRegisterRequest request) {
         SpotAdminResponseDTO.TourDetailResponse detail = addressQueryService.getDetail(request.contentId());
         if (detail == null) {
             throw new IllegalArgumentException("장소를 찾을 수 없습니다: contentId=" + request.contentId());
@@ -62,6 +62,6 @@ public class SpotAdminCommandServiceImpl implements SpotAdminCommandService {
                 .spotType(request.spotType())
                 .build();
 
-        return SpotConverter.toSpotResponse(spotRepository.save(spot));
+        return SpotConverter.toSpotDetailResponse(spotRepository.save(spot));
     }
 }

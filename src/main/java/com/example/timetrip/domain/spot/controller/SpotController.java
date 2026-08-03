@@ -29,7 +29,7 @@ public class SpotController {
 
     @GetMapping("/{id}")
     @Operation(summary = "스팟 상세 조회", description = "id로 스팟 상세 정보를 조회합니다.")
-    public ApiResponse<SpotResponseDTO.SpotResponse> getById(@PathVariable Long id) {
+    public ApiResponse<SpotResponseDTO.SpotDetailResponse> getById(@PathVariable Long id) {
         return ApiResponse.onSuccess(spotQueryService.getById(id));
     }
 }

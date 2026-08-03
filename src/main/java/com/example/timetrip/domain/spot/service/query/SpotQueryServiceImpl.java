@@ -25,9 +25,9 @@ public class SpotQueryServiceImpl implements SpotQueryService {
     }
 
     @Override
-    public SpotResponseDTO.SpotResponse getById(Long id) {
+    public SpotResponseDTO.SpotDetailResponse getById(Long id) {
         return spotRepository.findById(id)
-                .map(SpotConverter::toSpotResponse)
+                .map(SpotConverter::toSpotDetailResponse)
                 .orElseThrow(() -> new SpotException(SpotErrorCode.SPOT_NOT_FOUND));
     }
 }
