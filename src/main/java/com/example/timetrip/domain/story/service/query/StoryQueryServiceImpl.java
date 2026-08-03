@@ -27,7 +27,7 @@ public class StoryQueryServiceImpl implements StoryQueryService {
         }
 
         int currentMonth = LocalDate.now().getMonthValue();
-        return storyRepository.findBySpotId(spotId).stream()
+        return storyRepository.findBySpotIdWithSpot(spotId).stream()
                 .filter(story -> story.coversMonth(currentMonth))
                 .map(StoryConverter::toStoryResponse)
                 .collect(Collectors.toList());
