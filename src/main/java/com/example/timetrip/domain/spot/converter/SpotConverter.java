@@ -14,6 +14,20 @@ public class SpotConverter {
                 spot.getNameZh(),
                 spot.getLatitude(),
                 spot.getLongitude(),
+                spot.getThumbnailUrl(),
+                spot.getSpotType()
+        );
+    }
+
+    public static SpotResponseDTO.SpotDetailResponse toSpotDetailResponse(Spot spot) {
+        return new SpotResponseDTO.SpotDetailResponse(
+                spot.getId(),
+                spot.getNameKo(),
+                spot.getNameEn(),
+                spot.getNameJp(),
+                spot.getNameZh(),
+                spot.getLatitude(),
+                spot.getLongitude(),
                 spot.getAddress(),
                 spot.getThumbnailUrl(),
                 spot.getSpotType()

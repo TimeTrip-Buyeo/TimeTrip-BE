@@ -1,8 +1,8 @@
-package com.example.timetrip.domain.spot.dto;
+package com.example.timetrip.domain.spotAdmin.dto;
 
 import com.example.timetrip.domain.spot.entity.Spot;
 
-public class SpotRequestDTO {
+public class SpotAdminRequestDTO {
 
     public record SpotCreateRequest(
             String query,

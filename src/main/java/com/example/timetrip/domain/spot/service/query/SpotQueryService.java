@@ -7,4 +7,6 @@ import java.util.List;
 public interface SpotQueryService {
 
     List<SpotResponseDTO.SpotResponse> getAll();
+
+    SpotResponseDTO.SpotDetailResponse getById(Long id);
 }
