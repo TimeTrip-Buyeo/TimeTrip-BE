@@ -7,6 +7,7 @@ public class SelfiePhotoRequestDTO {
     public record SelfiePhotoSaveRequest(
             Long spotId,
             Long collectionItemId,
+            Long poseId,
             Long storyId,
             MultipartFile photo
     ) {

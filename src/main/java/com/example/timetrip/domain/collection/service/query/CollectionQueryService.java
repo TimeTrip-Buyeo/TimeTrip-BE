@@ -12,4 +12,10 @@ public interface CollectionQueryService {
             CollectionItem.ItemType type,
             String language
     );
+
+    CollectionResponseDTO.CollectionItemPoseListResponse getCollectionItemPoses(
+            Long spotId,
+            Long collectionItemId,
+            String language
+    );
 }

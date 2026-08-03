@@ -2,6 +2,7 @@ package com.example.timetrip.domain.collection.converter;
 
 import com.example.timetrip.domain.collection.dto.CollectionResponseDTO;
 import com.example.timetrip.domain.collection.entity.CollectionItem;
+import com.example.timetrip.domain.collection.entity.CollectionItemPose;
 
 import java.util.List;
 import java.util.Set;
@@ -45,6 +46,35 @@ public class CollectionConverter {
                 item.getId(),
                 CollectionResponseDTO.resolveName(item, language),
                 item.getCardImageUrl()
+        );
+    }
+
+    public static CollectionResponseDTO.CollectionItemPoseListResponse toCollectionItemPoseListResponse(
+            Long collectionItemId,
+            List<CollectionItemPose> poses,
+            String language
+    ) {
+        List<CollectionResponseDTO.CollectionItemPoseResponse> poseResponses = poses.stream()
+                .map(pose -> toCollectionItemPoseResponse(pose, language))
+                .toList();
+
+        return new CollectionResponseDTO.CollectionItemPoseListResponse(collectionItemId, poseResponses);
+    }
+
+    public static CollectionResponseDTO.CollectionItemPoseResponse toCollectionItemPoseResponse(
+            CollectionItemPose pose,
+            String language
+    ) {
+        if (pose == null) {
+            return null;
+        }
+
+        return new CollectionResponseDTO.CollectionItemPoseResponse(
+                pose.getId(),
+                CollectionResponseDTO.resolvePoseName(pose, language),
+                pose.getPoseImageUrl(),
+                pose.getThumbnailUrl(),
+                pose.getSortOrder()
         );
     }
 }

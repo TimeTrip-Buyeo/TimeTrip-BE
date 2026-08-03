@@ -8,6 +8,7 @@ import com.example.timetrip.global.oauth2.OAuth2SuccessHandler;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -31,6 +32,9 @@ public class SecurityConfig {
     private final CustomOAuth2UserService customOAuth2UserService;
     private final OAuth2SuccessHandler oAuth2SuccessHandler;
 
+    @Value("${app.security.allow-test-user:false}")
+    private boolean allowTestUser;
+
     private static final String[] WHITELIST = {
             "/swagger-ui/**",
             "/v3/api-docs/**",
@@ -50,11 +54,18 @@ public class SecurityConfig {
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .sessionManagement(session ->
                         session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
-                .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(WHITELIST).permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/spots", "/api/spots/*", "/api/spots/*/stories").permitAll()
-                        .anyRequest().authenticated()
-                )
+                .authorizeHttpRequests(auth -> {
+                    auth.requestMatchers(WHITELIST).permitAll();
+                    auth.requestMatchers(HttpMethod.GET, "/api/spots", "/api/spots/*", "/api/spots/*/stories").permitAll();
+                    if (allowTestUser) {
+                        auth.requestMatchers(
+                                "/api/spots/*/collection-items",
+                                "/api/spots/*/collection-items/**",
+                                "/api/selfie-photos/**"
+                        ).permitAll();
+                    }
+                    auth.anyRequest().authenticated();
+                })
                 .oauth2Login(oauth2 -> oauth2
                         .userInfoEndpoint(endpoint ->
                                 endpoint.userService(customOAuth2UserService))

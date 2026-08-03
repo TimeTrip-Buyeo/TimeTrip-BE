@@ -43,12 +43,14 @@ public class SelfiePhotoController {
             @CurrentUser User user,
             @RequestParam("spotId") Long spotId,
             @RequestParam("collectionItemId") Long collectionItemId,
+            @RequestParam(value = "poseId", required = false) Long poseId,
             @RequestParam("storyId") Long storyId,
             @RequestPart("photo") MultipartFile photo
     ) {
         SelfiePhotoRequestDTO.SelfiePhotoSaveRequest request = new SelfiePhotoRequestDTO.SelfiePhotoSaveRequest(
                 spotId,
                 collectionItemId,
+                poseId,
                 storyId,
                 photo
         );

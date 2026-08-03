@@ -14,7 +14,8 @@ public class SelfiePhotoResponseDTO {
             String locationLabel,
             LocalDateTime takenAt,
             Boolean collectionAcquired,
-            CollectionResponseDTO.AcquiredItemResponse acquiredItem
+            CollectionResponseDTO.AcquiredItemResponse acquiredItem,
+            CollectionResponseDTO.CollectionItemPoseResponse selectedPose
     ) {
     }
 }

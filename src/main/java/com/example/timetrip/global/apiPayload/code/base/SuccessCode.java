@@ -11,6 +11,7 @@ public enum SuccessCode implements BaseCode {
     _CREATED(HttpStatus.CREATED, "COMMON201", "생성했습니다."),
     _NO_CONTENT(HttpStatus.NO_CONTENT, "COMMON204", "삭제했습니다."),
     COLLECTION_ITEMS_OK(HttpStatus.OK, "COLLECTION2000", "컬렉션 아이템 목록 조회 성공"),
+    COLLECTION_ITEM_POSES_OK(HttpStatus.OK, "COLLECTION2001", "컬렉션 아이템 포즈 목록 조회 성공"),
     SELFIE_PHOTO_SAVED(HttpStatus.OK, "SELFIE2001", "셀카 사진이 저장되었습니다."),
     ;
 

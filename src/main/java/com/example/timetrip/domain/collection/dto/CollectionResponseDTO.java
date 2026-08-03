@@ -1,6 +1,7 @@
 package com.example.timetrip.domain.collection.dto;
 
 import com.example.timetrip.domain.collection.entity.CollectionItem;
+import com.example.timetrip.domain.collection.entity.CollectionItemPose;
 
 import java.util.List;
 
@@ -30,12 +31,36 @@ public class CollectionResponseDTO {
     ) {
     }
 
+    public record CollectionItemPoseListResponse(
+            Long collectionItemId,
+            List<CollectionItemPoseResponse> poses
+    ) {
+    }
+
+    public record CollectionItemPoseResponse(
+            Long id,
+            String name,
+            String poseImageUrl,
+            String thumbnailUrl,
+            Integer sortOrder
+    ) {
+    }
+
     public static String resolveName(CollectionItem item, String language) {
         return switch (normalizeLanguage(language)) {
             case "en" -> fallback(item.getNameEn(), item.getNameKo());
             case "ja" -> fallback(item.getNameJp(), item.getNameKo());
             case "zh" -> fallback(item.getNameZh(), item.getNameKo());
             default -> item.getNameKo();
+        };
+    }
+
+    public static String resolvePoseName(CollectionItemPose pose, String language) {
+        return switch (normalizeLanguage(language)) {
+            case "en" -> fallback(pose.getNameEn(), pose.getNameKo());
+            case "ja" -> fallback(pose.getNameJp(), pose.getNameKo());
+            case "zh" -> fallback(pose.getNameZh(), pose.getNameKo());
+            default -> pose.getNameKo();
         };
     }
 

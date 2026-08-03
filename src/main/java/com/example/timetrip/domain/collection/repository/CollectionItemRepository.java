@@ -13,4 +13,6 @@ public interface CollectionItemRepository extends JpaRepository<CollectionItem, 
     List<CollectionItem> findAllBySpotIdAndTypeOrderByIdAsc(Long spotId, CollectionItem.ItemType type);
 
     Optional<CollectionItem> findByIdAndSpotIdAndStoryId(Long id, Long spotId, Long storyId);
+
+    boolean existsByIdAndSpotId(Long id, Long spotId);
 }

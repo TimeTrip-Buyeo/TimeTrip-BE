@@ -45,6 +45,23 @@ public class CollectionController {
         );
     }
 
+    @GetMapping("/{collectionItemId}/poses")
+    @Operation(
+            summary = "컬렉션 아이템 포즈 목록 조회",
+            description = "셀카 필터처럼 선택할 수 있는 인물/유물 포즈 목록을 조회합니다.",
+            security = @SecurityRequirement(name = "bearerAuth")
+    )
+    public ApiResponse<CollectionResponseDTO.CollectionItemPoseListResponse> getCollectionItemPoses(
+            @PathVariable Long spotId,
+            @PathVariable Long collectionItemId,
+            @RequestParam(defaultValue = "ko") String language
+    ) {
+        return ApiResponse.of(
+                SuccessCode.COLLECTION_ITEM_POSES_OK,
+                collectionQueryService.getCollectionItemPoses(spotId, collectionItemId, language)
+        );
+    }
+
     private CollectionItem.ItemType parseType(String type) {
         if (type == null || type.isBlank()) {
             return null;

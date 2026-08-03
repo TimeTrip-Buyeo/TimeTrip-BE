@@ -1,6 +1,7 @@
 package com.example.timetrip.domain.collage.entity;
 
 import com.example.timetrip.domain.collection.entity.UserCollection;
+import com.example.timetrip.domain.collection.entity.CollectionItemPose;
 import com.example.timetrip.domain.user.entity.User;
 import jakarta.persistence.*;
 import lombok.*;
@@ -25,6 +26,10 @@ public class SelfiePhoto {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_colloction_id", nullable = false)
     private UserCollection userCollection;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "collection_item_pose_id")
+    private CollectionItemPose collectionItemPose;
 
     @Column(nullable = false, length = 500)
     private String photoUrl;

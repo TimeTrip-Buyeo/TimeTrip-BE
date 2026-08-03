@@ -37,7 +37,7 @@ public class CollectionItem {
     @Column(length = 100)
     private String nameZh;
 
-    @Enumerated(EnumType.STRING)
+    @Convert(converter = CollectionItemTypeConverter.class)
     @Column(nullable = false, length = 20)
     private ItemType type;
 
@@ -67,5 +67,19 @@ public class CollectionItem {
 
     public enum ItemType {
         CHARACTER, ARTIFACT
+    }
+
+    @Converter
+    public static class CollectionItemTypeConverter implements AttributeConverter<ItemType, String> {
+
+        @Override
+        public String convertToDatabaseColumn(ItemType attribute) {
+            return attribute == null ? null : attribute.name().toLowerCase();
+        }
+
+        @Override
+        public ItemType convertToEntityAttribute(String dbData) {
+            return dbData == null ? null : ItemType.valueOf(dbData.toUpperCase());
+        }
     }
 }
