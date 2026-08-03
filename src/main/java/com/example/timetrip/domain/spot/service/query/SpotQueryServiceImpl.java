@@ -15,8 +15,6 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class SpotQueryServiceImpl implements SpotQueryService {
 
-    private static final double NEARBY_RADIUS_METERS = 2000.0;
-
     private final SpotRepository spotRepository;
 
     @Override
@@ -31,12 +29,5 @@ public class SpotQueryServiceImpl implements SpotQueryService {
         return spotRepository.findById(id)
                 .map(SpotConverter::toSpotResponse)
                 .orElseThrow(() -> new SpotException(SpotErrorCode.SPOT_NOT_FOUND));
-    }
-
-    @Override
-    public List<SpotResponseDTO.SpotResponse> getNearby(double latitude, double longitude) {
-        return spotRepository.findNearby(latitude, longitude, NEARBY_RADIUS_METERS).stream()
-                .map(SpotConverter::toSpotResponse)
-                .collect(Collectors.toList());
     }
 }
