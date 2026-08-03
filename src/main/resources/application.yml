@@ -51,9 +51,6 @@ oauth2:
   redirect-uri: ${OAUTH2_REDIRECT_URI:http://localhost:8081/home}    # OAuth2SuccessHandler에서 현재 미사용(하드코딩된 /home으로 리다이렉트 중)이라 임의 기본값 부여
 
 app:
-  security:
-    allow-test-user: ${ALLOW_TEST_USER:false}
-    test-user-id: ${TEST_USER_ID:1}
   storage:
     type: ${STORAGE_TYPE:s3}
     s3:
