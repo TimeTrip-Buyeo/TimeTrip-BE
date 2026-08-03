@@ -41,3 +41,6 @@ src/main/resources/application.yml
 
 ### env ###
 .env
+
+### uploads ###
+/uploads/
