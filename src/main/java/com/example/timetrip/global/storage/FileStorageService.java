@@ -7,5 +7,7 @@ public interface FileStorageService {
 
     String storeSelfiePhoto(MultipartFile file);
 
-    Resource loadSelfiePhoto(String fileName);
+    Resource loadSelfiePhoto(String objectKey);
+
+    void deleteSelfiePhoto(String objectKey);
 }

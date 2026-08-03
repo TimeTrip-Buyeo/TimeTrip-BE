@@ -1,6 +1,10 @@
 spring:
   application:
     name: timetrip
+  servlet:
+    multipart:
+      max-file-size: ${MULTIPART_MAX_FILE_SIZE:10MB}
+      max-request-size: ${MULTIPART_MAX_REQUEST_SIZE:12MB}
   datasource:
     url: jdbc:postgresql://localhost:5432/timetrip
     username: ${DB_USERNAME}        # 본인 DB 계정
@@ -45,6 +49,19 @@ jwt:
 
 oauth2:
   redirect-uri: ${OAUTH2_REDIRECT_URI:http://localhost:8081/home}    # OAuth2SuccessHandler에서 현재 미사용(하드코딩된 /home으로 리다이렉트 중)이라 임의 기본값 부여
+
+app:
+  security:
+    allow-test-user: ${ALLOW_TEST_USER:false}
+    test-user-id: ${TEST_USER_ID:1}
+  storage:
+    type: ${STORAGE_TYPE:s3}
+    s3:
+      bucket: ${AWS_S3_BUCKET:}
+      region: ${AWS_REGION:ap-northeast-2}
+      selfie-prefix: ${AWS_S3_SELFIE_PREFIX:selfie}
+    local:
+      selfie-dir: ${LOCAL_SELFIE_UPLOAD_DIR:${user.dir}/uploads/selfie}
 
 server:
   port: 8081

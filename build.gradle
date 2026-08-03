@@ -53,6 +53,10 @@ dependencies {
 
 	// PostGIS (위경도 기반 반경 검색)
 	implementation 'org.hibernate.orm:hibernate-spatial'
+
+	// AWS S3
+	implementation platform('software.amazon.awssdk:bom:2.25.70')
+	implementation 'software.amazon.awssdk:s3'
 }
 
 tasks.named('test') {

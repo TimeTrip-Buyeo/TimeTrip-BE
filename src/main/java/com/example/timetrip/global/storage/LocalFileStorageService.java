@@ -3,6 +3,7 @@ package com.example.timetrip.global.storage;
 import com.example.timetrip.domain.collage.exception.SelfieErrorCode;
 import com.example.timetrip.domain.collage.exception.SelfieException;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
 import org.springframework.stereotype.Service;
@@ -17,12 +18,13 @@ import java.nio.file.StandardCopyOption;
 import java.util.UUID;
 
 @Service
+@ConditionalOnProperty(name = "app.storage.type", havingValue = "local")
 public class LocalFileStorageService implements FileStorageService {
 
     private final Path selfieUploadDir;
 
     public LocalFileStorageService(
-            @Value("${app.upload.selfie-dir:${user.dir}/uploads/selfie}") String selfieUploadDir
+            @Value("${app.storage.local.selfie-dir:${user.dir}/uploads/selfie}") String selfieUploadDir
     ) {
         this.selfieUploadDir = Path.of(selfieUploadDir).toAbsolutePath().normalize();
     }
@@ -47,9 +49,9 @@ public class LocalFileStorageService implements FileStorageService {
     }
 
     @Override
-    public Resource loadSelfiePhoto(String fileName) {
+    public Resource loadSelfiePhoto(String objectKey) {
         try {
-            Path filePath = selfieUploadDir.resolve(fileName).normalize();
+            Path filePath = selfieUploadDir.resolve(objectKey).normalize();
             if (!filePath.startsWith(selfieUploadDir)) {
                 throw new SelfieException(SelfieErrorCode.INVALID_IMAGE_FILE);
             }
@@ -61,6 +63,17 @@ public class LocalFileStorageService implements FileStorageService {
             return resource;
         } catch (MalformedURLException e) {
             throw new SelfieException(SelfieErrorCode.INVALID_IMAGE_FILE);
+        }
+    }
+
+    @Override
+    public void deleteSelfiePhoto(String objectKey) {
+        try {
+            Path filePath = selfieUploadDir.resolve(objectKey).normalize();
+            if (filePath.startsWith(selfieUploadDir)) {
+                Files.deleteIfExists(filePath);
+            }
+        } catch (IOException ignored) {
         }
     }
 
