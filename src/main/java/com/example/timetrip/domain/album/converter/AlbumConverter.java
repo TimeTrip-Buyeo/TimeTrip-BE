@@ -1,0 +1,70 @@
+package com.example.timetrip.domain.album.converter;
+
+import com.example.timetrip.domain.album.dto.AlbumResponseDTO;
+import com.example.timetrip.domain.collage.entity.SelfiePhoto;
+import com.example.timetrip.domain.collection.dto.CollectionResponseDTO;
+import com.example.timetrip.domain.collection.entity.CollectionItem;
+import com.example.timetrip.domain.spot.entity.Spot;
+
+import java.util.List;
+
+public class AlbumConverter {
+
+    public static AlbumResponseDTO.AlbumListResponse toAlbumListResponse(
+            List<CollectionItem> collectionItems,
+            List<SelfiePhoto> selfiePhotos,
+            String language
+    ) {
+        List<AlbumResponseDTO.AlbumResponse> albums = collectionItems.stream()
+                .map(collectionItem -> toAlbumResponse(collectionItem, findSelfiePhotos(collectionItem, selfiePhotos), language))
+                .toList();
+
+        return new AlbumResponseDTO.AlbumListResponse(albums);
+    }
+
+    public static AlbumResponseDTO.AlbumResponse toAlbumResponse(
+            CollectionItem collectionItem,
+            List<SelfiePhoto> selfiePhotos,
+            String language
+    ) {
+        SelfiePhoto latestSelfiePhoto = selfiePhotos.isEmpty() ? null : selfiePhotos.get(0);
+
+        return new AlbumResponseDTO.AlbumResponse(
+                collectionItem.getId(),
+                CollectionResponseDTO.resolveName(collectionItem, language),
+                resolveSpotName(collectionItem.getSpot(), language),
+                latestSelfiePhoto == null ? null : toPhotoUrl(latestSelfiePhoto),
+                (long) selfiePhotos.size(),
+                selfiePhotos.isEmpty()
+        );
+    }
+
+    public static String toPhotoUrl(SelfiePhoto selfiePhoto) {
+        return "/api/selfie-photos/" + selfiePhoto.getId() + "/file";
+    }
+
+    private static List<SelfiePhoto> findSelfiePhotos(
+            CollectionItem collectionItem,
+            List<SelfiePhoto> selfiePhotos
+    ) {
+        return selfiePhotos.stream()
+                .filter(selfiePhoto -> selfiePhoto.getUserCollection()
+                        .getCollectionItem()
+                        .getId()
+                        .equals(collectionItem.getId()))
+                .toList();
+    }
+
+    private static String resolveSpotName(Spot spot, String language) {
+        return switch (language) {
+            case "en" -> fallback(spot.getNameEn(), spot.getNameKo());
+            case "ja" -> fallback(spot.getNameJp(), spot.getNameKo());
+            case "zh" -> fallback(spot.getNameZh(), spot.getNameKo());
+            default -> spot.getNameKo();
+        };
+    }
+
+    private static String fallback(String value, String fallback) {
+        return value == null || value.isBlank() ? fallback : value;
+    }
+}

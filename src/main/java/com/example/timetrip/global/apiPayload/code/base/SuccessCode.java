@@ -13,6 +13,7 @@ public enum SuccessCode implements BaseCode {
     COLLECTION_ITEMS_OK(HttpStatus.OK, "COLLECTION_200", "도감별 목록 조회 성공"),
     COLLECTION_ITEM_POSES_OK(HttpStatus.OK, "COLLECTION2001", "컬렉션 아이템 포즈 목록 조회 성공"),
     SELFIE_PHOTO_SAVED(HttpStatus.OK, "SELFIE2001", "셀카 사진이 저장되었습니다."),
+    ALBUMS_OK(HttpStatus.OK, "ALBUM_200", "앨범 목록 조회 성공"),
     ;
 
     private final HttpStatus httpStatus;
