@@ -3,24 +3,27 @@ package com.example.timetrip.domain.collection.dto;
 import com.example.timetrip.domain.collection.entity.CollectionItem;
 import com.example.timetrip.domain.collection.entity.CollectionItemPose;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 public class CollectionResponseDTO {
 
     public record CollectionItemListResponse(
-            Long spotId,
-            List<CollectionItemResponse> collectionItems
+            List<CollectionItemResponse> items
     ) {
     }
 
     public record CollectionItemResponse(
-            Long id,
+            Long collectionItemId,
+            Long storyId,
+            Long spotId,
             String name,
             String type,
             Boolean isCharacter,
             String cardImageUrl,
             String beforeImageUrl,
-            Boolean isAcquired
+            Boolean isAcquired,
+            LocalDateTime acquiredAt
     ) {
     }
 

@@ -8,13 +8,14 @@ public interface CollectionQueryService {
 
     CollectionResponseDTO.CollectionItemListResponse getCollectionItems(
             User user,
+            Long storyId,
             Long spotId,
             CollectionItem.ItemType type,
             String language
     );
 
     CollectionResponseDTO.CollectionItemPoseListResponse getCollectionItemPoses(
-            Long spotId,
+            Long storyId,
             Long collectionItemId,
             String language
     );

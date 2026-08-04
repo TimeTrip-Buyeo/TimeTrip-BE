@@ -2,11 +2,28 @@ package com.example.timetrip.domain.collection.repository;
 
 import com.example.timetrip.domain.collection.entity.CollectionItem;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.EntityGraph;
 
 import java.util.List;
 import java.util.Optional;
 
 public interface CollectionItemRepository extends JpaRepository<CollectionItem, Long> {
+
+    @EntityGraph(attributePaths = {"story", "spot"})
+    List<CollectionItem> findAllByStoryIdOrderByIdAsc(Long storyId);
+
+    @EntityGraph(attributePaths = {"story", "spot"})
+    List<CollectionItem> findAllByStoryIdAndTypeOrderByIdAsc(Long storyId, CollectionItem.ItemType type);
+
+    @EntityGraph(attributePaths = {"story", "spot"})
+    List<CollectionItem> findAllByStoryIdAndSpotIdOrderByIdAsc(Long storyId, Long spotId);
+
+    @EntityGraph(attributePaths = {"story", "spot"})
+    List<CollectionItem> findAllByStoryIdAndSpotIdAndTypeOrderByIdAsc(
+            Long storyId,
+            Long spotId,
+            CollectionItem.ItemType type
+    );
 
     List<CollectionItem> findAllBySpotIdOrderByIdAsc(Long spotId);
 
@@ -15,4 +32,6 @@ public interface CollectionItemRepository extends JpaRepository<CollectionItem, 
     Optional<CollectionItem> findByIdAndSpotIdAndStoryId(Long id, Long spotId, Long storyId);
 
     boolean existsByIdAndSpotId(Long id, Long spotId);
+
+    boolean existsByIdAndStoryId(Long id, Long storyId);
 }

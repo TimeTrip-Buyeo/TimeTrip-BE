@@ -13,6 +13,18 @@ public interface UserCollectionRepository extends JpaRepository<UserCollection, 
     Optional<UserCollection> findFirstByUserIdAndCollectionItemId(Long userId, Long collectionItemId);
 
     @Query("""
+            select userCollection
+            from UserCollection userCollection
+            join fetch userCollection.collectionItem collectionItem
+            where userCollection.user.id = :userId
+              and collectionItem.id in :collectionItemIds
+            """)
+    List<UserCollection> findAllByUserIdAndCollectionItemIdIn(
+            @Param("userId") Long userId,
+            @Param("collectionItemIds") List<Long> collectionItemIds
+    );
+
+    @Query("""
             select userCollection.collectionItem.id
             from UserCollection userCollection
             where userCollection.user.id = :userId
