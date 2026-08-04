@@ -57,6 +57,23 @@ public class AlbumController {
         );
     }
 
+    @GetMapping("/photos/{selfiePhotoId}")
+    @Operation(
+            summary = "셀카 사진 상세 조회",
+            description = "앨범에서 특정 셀카 사진의 상세 정보를 조회합니다.",
+            security = @SecurityRequirement(name = "bearerAuth")
+    )
+    public ApiResponse<AlbumResponseDTO.AlbumPhotoDetailResponse> getPhotoDetail(
+            @CurrentUser User user,
+            @PathVariable Long selfiePhotoId,
+            @RequestParam(defaultValue = "ko") String language
+    ) {
+        return ApiResponse.of(
+                SuccessCode.ALBUM_PHOTO_DETAIL_OK,
+                albumQueryService.getPhotoDetail(user, selfiePhotoId, parseLanguage(language))
+        );
+    }
+
     private String parseLanguage(String language) {
         String normalizedLanguage = CollectionResponseDTO.normalizeLanguage(language);
         if (language != null && !language.isBlank() && !language.equalsIgnoreCase(normalizedLanguage)) {

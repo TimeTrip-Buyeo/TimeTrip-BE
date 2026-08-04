@@ -38,4 +38,15 @@ public interface SelfiePhotoRepository extends JpaRepository<SelfiePhoto, Long> 
             @Param("userId") Long userId,
             @Param("collectionItemId") Long collectionItemId
     );
+
+    @Query("""
+            select selfiePhoto
+            from SelfiePhoto selfiePhoto
+            join fetch selfiePhoto.user
+            join fetch selfiePhoto.userCollection userCollection
+            join fetch userCollection.collectionItem collectionItem
+            join fetch collectionItem.spot
+            where selfiePhoto.id = :id
+            """)
+    Optional<SelfiePhoto> findByIdWithAlbumData(@Param("id") Long id);
 }

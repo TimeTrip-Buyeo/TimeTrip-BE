@@ -2,6 +2,8 @@ package com.example.timetrip.domain.album.service.query;
 
 import com.example.timetrip.domain.album.converter.AlbumConverter;
 import com.example.timetrip.domain.album.dto.AlbumResponseDTO;
+import com.example.timetrip.domain.album.exception.AlbumErrorCode;
+import com.example.timetrip.domain.album.exception.AlbumException;
 import com.example.timetrip.domain.collage.entity.SelfiePhoto;
 import com.example.timetrip.domain.collage.repository.SelfiePhotoRepository;
 import com.example.timetrip.domain.collection.entity.CollectionItem;
@@ -47,5 +49,22 @@ public class AlbumQueryServiceImpl implements AlbumQueryService {
         );
 
         return AlbumConverter.toAlbumPhotoListResponse(collectionItem, selfiePhotos, language);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public AlbumResponseDTO.AlbumPhotoDetailResponse getPhotoDetail(
+            User user,
+            Long selfiePhotoId,
+            String language
+    ) {
+        SelfiePhoto selfiePhoto = selfiePhotoRepository.findByIdWithAlbumData(selfiePhotoId)
+                .orElseThrow(() -> new AlbumException(AlbumErrorCode.PHOTO_NOT_FOUND));
+
+        if (!selfiePhoto.getUser().getId().equals(user.getId())) {
+            throw new AlbumException(AlbumErrorCode.PHOTO_ACCESS_DENIED);
+        }
+
+        return AlbumConverter.toAlbumPhotoDetailResponse(selfiePhoto, language);
     }
 }

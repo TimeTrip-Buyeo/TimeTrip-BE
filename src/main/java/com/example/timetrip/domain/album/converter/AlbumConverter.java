@@ -63,6 +63,24 @@ public class AlbumConverter {
         );
     }
 
+    public static AlbumResponseDTO.AlbumPhotoDetailResponse toAlbumPhotoDetailResponse(
+            SelfiePhoto selfiePhoto,
+            String language
+    ) {
+        CollectionItem collectionItem = selfiePhoto.getUserCollection().getCollectionItem();
+
+        return new AlbumResponseDTO.AlbumPhotoDetailResponse(
+                selfiePhoto.getId(),
+                selfiePhoto.getUser().getId(),
+                collectionItem.getId(),
+                CollectionResponseDTO.resolveName(collectionItem, language),
+                resolveSpotName(collectionItem.getSpot(), language),
+                toPhotoUrl(selfiePhoto),
+                selfiePhoto.getTakenAt(),
+                true
+        );
+    }
+
     public static String toPhotoUrl(SelfiePhoto selfiePhoto) {
         return "/api/selfie-photos/" + selfiePhoto.getId() + "/file";
     }

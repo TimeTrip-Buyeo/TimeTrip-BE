@@ -33,4 +33,16 @@ public class AlbumResponseDTO {
             LocalDateTime takenAt
     ) {
     }
+
+    public record AlbumPhotoDetailResponse(
+            Long selfiePhotoId,
+            Long userId,
+            Long collectionItemId,
+            String personName,
+            String spotName,
+            String photoUrl,
+            LocalDateTime takenAt,
+            Boolean shareable
+    ) {
+    }
 }
