@@ -6,7 +6,10 @@ import com.example.timetrip.domain.collection.dto.CollectionResponseDTO;
 import com.example.timetrip.domain.collection.entity.CollectionItem;
 import com.example.timetrip.domain.spot.entity.Spot;
 
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 public class AlbumConverter {
 
@@ -15,8 +18,17 @@ public class AlbumConverter {
             List<SelfiePhoto> selfiePhotos,
             String language
     ) {
+        Map<Long, List<SelfiePhoto>> selfiePhotosByCollectionItemId = selfiePhotos.stream()
+                .collect(Collectors.groupingBy(selfiePhoto -> selfiePhoto.getUserCollection()
+                        .getCollectionItem()
+                        .getId()));
+
         List<AlbumResponseDTO.AlbumResponse> albums = collectionItems.stream()
-                .map(collectionItem -> toAlbumResponse(collectionItem, findSelfiePhotos(collectionItem, selfiePhotos), language))
+                .map(collectionItem -> toAlbumResponse(
+                        collectionItem,
+                        selfiePhotosByCollectionItemId.getOrDefault(collectionItem.getId(), Collections.emptyList()),
+                        language
+                ))
                 .toList();
 
         return new AlbumResponseDTO.AlbumListResponse(albums);
@@ -83,18 +95,6 @@ public class AlbumConverter {
 
     public static String toPhotoUrl(SelfiePhoto selfiePhoto) {
         return "/api/selfie-photos/" + selfiePhoto.getId() + "/file";
-    }
-
-    private static List<SelfiePhoto> findSelfiePhotos(
-            CollectionItem collectionItem,
-            List<SelfiePhoto> selfiePhotos
-    ) {
-        return selfiePhotos.stream()
-                .filter(selfiePhoto -> selfiePhoto.getUserCollection()
-                        .getCollectionItem()
-                        .getId()
-                        .equals(collectionItem.getId()))
-                .toList();
     }
 
     private static String resolveSpotName(Spot spot, String language) {

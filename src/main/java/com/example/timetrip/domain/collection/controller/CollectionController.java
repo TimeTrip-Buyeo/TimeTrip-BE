@@ -81,10 +81,9 @@ public class CollectionController {
     }
 
     private String parseLanguage(String language) {
-        String normalizedLanguage = CollectionResponseDTO.normalizeLanguage(language);
-        if (language != null && !language.isBlank() && !language.equalsIgnoreCase(normalizedLanguage)) {
+        if (!CollectionResponseDTO.isSupportedLanguage(language)) {
             throw new CollectionException(CollectionErrorCode.INVALID_COLLECTION_LANGUAGE);
         }
-        return normalizedLanguage;
+        return CollectionResponseDTO.normalizeLanguage(language);
     }
 }
