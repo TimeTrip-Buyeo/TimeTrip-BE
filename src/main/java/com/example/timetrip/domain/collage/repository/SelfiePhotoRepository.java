@@ -23,4 +23,19 @@ public interface SelfiePhotoRepository extends JpaRepository<SelfiePhoto, Long> 
             order by selfiePhoto.takenAt desc, selfiePhoto.id desc
             """)
     List<SelfiePhoto> findAllByUserIdWithAlbumData(@Param("userId") Long userId);
+
+    @Query("""
+            select selfiePhoto
+            from SelfiePhoto selfiePhoto
+            join fetch selfiePhoto.userCollection userCollection
+            join fetch userCollection.collectionItem collectionItem
+            join fetch collectionItem.spot
+            where selfiePhoto.user.id = :userId
+              and collectionItem.id = :collectionItemId
+            order by selfiePhoto.takenAt desc, selfiePhoto.id desc
+            """)
+    List<SelfiePhoto> findAllByUserIdAndCollectionItemIdWithAlbumData(
+            @Param("userId") Long userId,
+            @Param("collectionItemId") Long collectionItemId
+    );
 }

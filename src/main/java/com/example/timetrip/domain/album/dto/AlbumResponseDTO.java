@@ -1,5 +1,6 @@
 package com.example.timetrip.domain.album.dto;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 public class AlbumResponseDTO {
@@ -16,6 +17,20 @@ public class AlbumResponseDTO {
             String thumbnailUrl,
             Long photoCount,
             Boolean isLocked
+    ) {
+    }
+
+    public record AlbumPhotoListResponse(
+            Long collectionItemId,
+            String name,
+            List<AlbumPhotoResponse> photos
+    ) {
+    }
+
+    public record AlbumPhotoResponse(
+            Long selfiePhotoId,
+            String photoUrl,
+            LocalDateTime takenAt
     ) {
     }
 }

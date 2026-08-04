@@ -5,6 +5,8 @@ import com.example.timetrip.domain.album.dto.AlbumResponseDTO;
 import com.example.timetrip.domain.collage.entity.SelfiePhoto;
 import com.example.timetrip.domain.collage.repository.SelfiePhotoRepository;
 import com.example.timetrip.domain.collection.entity.CollectionItem;
+import com.example.timetrip.domain.collection.exception.CollectionErrorCode;
+import com.example.timetrip.domain.collection.exception.CollectionException;
 import com.example.timetrip.domain.collection.repository.CollectionItemRepository;
 import com.example.timetrip.domain.user.entity.User;
 import lombok.RequiredArgsConstructor;
@@ -27,5 +29,23 @@ public class AlbumQueryServiceImpl implements AlbumQueryService {
         List<SelfiePhoto> selfiePhotos = selfiePhotoRepository.findAllByUserIdWithAlbumData(user.getId());
 
         return AlbumConverter.toAlbumListResponse(collectionItems, selfiePhotos, language);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public AlbumResponseDTO.AlbumPhotoListResponse getPhotos(
+            User user,
+            Long collectionItemId,
+            String language
+    ) {
+        CollectionItem collectionItem = collectionItemRepository.findById(collectionItemId)
+                .orElseThrow(() -> new CollectionException(CollectionErrorCode.COLLECTION_ITEM_NOT_FOUND));
+
+        List<SelfiePhoto> selfiePhotos = selfiePhotoRepository.findAllByUserIdAndCollectionItemIdWithAlbumData(
+                user.getId(),
+                collectionItemId
+        );
+
+        return AlbumConverter.toAlbumPhotoListResponse(collectionItem, selfiePhotos, language);
     }
 }

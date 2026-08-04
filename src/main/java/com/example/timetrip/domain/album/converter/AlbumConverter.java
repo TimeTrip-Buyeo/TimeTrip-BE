@@ -39,6 +39,30 @@ public class AlbumConverter {
         );
     }
 
+    public static AlbumResponseDTO.AlbumPhotoListResponse toAlbumPhotoListResponse(
+            CollectionItem collectionItem,
+            List<SelfiePhoto> selfiePhotos,
+            String language
+    ) {
+        List<AlbumResponseDTO.AlbumPhotoResponse> photos = selfiePhotos.stream()
+                .map(AlbumConverter::toAlbumPhotoResponse)
+                .toList();
+
+        return new AlbumResponseDTO.AlbumPhotoListResponse(
+                collectionItem.getId(),
+                CollectionResponseDTO.resolveName(collectionItem, language),
+                photos
+        );
+    }
+
+    public static AlbumResponseDTO.AlbumPhotoResponse toAlbumPhotoResponse(SelfiePhoto selfiePhoto) {
+        return new AlbumResponseDTO.AlbumPhotoResponse(
+                selfiePhoto.getId(),
+                toPhotoUrl(selfiePhoto),
+                selfiePhoto.getTakenAt()
+        );
+    }
+
     public static String toPhotoUrl(SelfiePhoto selfiePhoto) {
         return "/api/selfie-photos/" + selfiePhoto.getId() + "/file";
     }

@@ -14,6 +14,7 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -37,6 +38,23 @@ public class AlbumController {
             @RequestParam(defaultValue = "ko") String language
     ) {
         return ApiResponse.of(SuccessCode.ALBUMS_OK, albumQueryService.getAlbums(user, parseLanguage(language)));
+    }
+
+    @GetMapping("/{collectionItemId}/photos")
+    @Operation(
+            summary = "특정 컬렉션 아이템 셀카 사진 목록 조회",
+            description = "특정 인물/유물과 촬영한 내 셀카 사진 목록을 조회합니다.",
+            security = @SecurityRequirement(name = "bearerAuth")
+    )
+    public ApiResponse<AlbumResponseDTO.AlbumPhotoListResponse> getPhotos(
+            @CurrentUser User user,
+            @PathVariable Long collectionItemId,
+            @RequestParam(defaultValue = "ko") String language
+    ) {
+        return ApiResponse.of(
+                SuccessCode.ALBUM_PHOTOS_OK,
+                albumQueryService.getPhotos(user, collectionItemId, parseLanguage(language))
+        );
     }
 
     private String parseLanguage(String language) {
