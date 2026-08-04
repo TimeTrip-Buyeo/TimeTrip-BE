@@ -54,14 +54,10 @@ public class CollectionQueryServiceImpl implements CollectionQueryService {
     @Override
     @Transactional(readOnly = true)
     public CollectionResponseDTO.CollectionItemPoseListResponse getCollectionItemPoses(
-            Long storyId,
             Long collectionItemId,
             String language
     ) {
-        if (!storyRepository.existsById(storyId)) {
-            throw new StoryException(StoryErrorCode.STORY_NOT_FOUND);
-        }
-        if (!collectionItemRepository.existsByIdAndStoryId(collectionItemId, storyId)) {
+        if (!collectionItemRepository.existsById(collectionItemId)) {
             throw new CollectionException(CollectionErrorCode.COLLECTION_ITEM_NOT_FOUND);
         }
 

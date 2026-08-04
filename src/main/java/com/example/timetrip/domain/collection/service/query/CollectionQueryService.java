@@ -15,7 +15,6 @@ public interface CollectionQueryService {
     );
 
     CollectionResponseDTO.CollectionItemPoseListResponse getCollectionItemPoses(
-            Long storyId,
             Long collectionItemId,
             String language
     );

@@ -20,14 +20,14 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/collections")
+@RequestMapping("/api")
 @RequiredArgsConstructor
 @Tag(name = "Collection", description = "컬렉션 API")
 public class CollectionController {
 
     private final CollectionQueryService collectionQueryService;
 
-    @GetMapping("/{storyId}")
+    @GetMapping("/collections/{storyId}")
     @Operation(
             summary = "도감 카드 목록 조회",
             description = "스토리 기준 도감 카드 목록과 유저 획득 여부를 조회합니다.",
@@ -52,20 +52,19 @@ public class CollectionController {
         );
     }
 
-    @GetMapping("/{storyId}/items/{collectionItemId}/poses")
+    @GetMapping("/collection-items/{collectionItemId}/poses")
     @Operation(
             summary = "컬렉션 아이템 포즈 목록 조회",
             description = "셀카 필터처럼 선택할 수 있는 인물/유물 포즈 목록을 조회합니다.",
             security = @SecurityRequirement(name = "bearerAuth")
     )
     public ApiResponse<CollectionResponseDTO.CollectionItemPoseListResponse> getCollectionItemPoses(
-            @PathVariable Long storyId,
             @PathVariable Long collectionItemId,
             @RequestParam(defaultValue = "ko") String language
     ) {
         return ApiResponse.of(
                 SuccessCode.COLLECTION_ITEM_POSES_OK,
-                collectionQueryService.getCollectionItemPoses(storyId, collectionItemId, parseLanguage(language))
+                collectionQueryService.getCollectionItemPoses(collectionItemId, parseLanguage(language))
         );
     }
 
