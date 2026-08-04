@@ -1,6 +1,7 @@
 package com.example.timetrip.global.apiPayload.exception.handler;
 
 import com.example.timetrip.global.apiPayload.ApiResponse;
+import com.example.timetrip.domain.collage.exception.SelfieErrorCode;
 import com.example.timetrip.global.apiPayload.code.BaseErrorCode;
 import com.example.timetrip.global.apiPayload.code.ErrorReasonDTO;
 import com.example.timetrip.global.apiPayload.code.base.FailureCode;
@@ -9,6 +10,7 @@ import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestController;
@@ -43,6 +45,14 @@ public class ExceptionAdvice {
 
         log.error("Exception Advice(MethodArgumentNotValidException): {}", error);
         return ResponseEntity.status(dto.getHttpStatus()).body(ApiResponse.onFailure(dto.getCode(), dto.getMessage(), error));
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ApiResponse<String>> maxUploadSizeExceededException(MaxUploadSizeExceededException e) {
+        ErrorReasonDTO dto = SelfieErrorCode.INVALID_IMAGE_FILE.getReasonHttpStatus();
+
+        log.error("Exception Advice(MaxUploadSizeExceededException): {}", e.getMessage());
+        return ResponseEntity.status(dto.getHttpStatus()).body(ApiResponse.onFailure(dto.getCode(), dto.getMessage(), null));
     }
 
     @ExceptionHandler(GeneralException.class)

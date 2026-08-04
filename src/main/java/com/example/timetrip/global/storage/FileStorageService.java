@@ -1,0 +1,13 @@
+package com.example.timetrip.global.storage;
+
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.core.io.Resource;
+
+public interface FileStorageService {
+
+    String storeSelfiePhoto(MultipartFile file);
+
+    Resource loadSelfiePhoto(String objectKey);
+
+    void deleteSelfiePhoto(String objectKey);
+}
