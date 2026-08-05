@@ -16,6 +16,10 @@ public enum SuccessCode implements BaseCode {
     ALBUMS_OK(HttpStatus.OK, "ALBUM_2001", "앨범 목록 조회 성공"),
     ALBUM_PHOTOS_OK(HttpStatus.OK, "ALBUM_2002", "앨범 사진 조회 성공"),
     ALBUM_PHOTO_DETAIL_OK(HttpStatus.OK, "PHOTO_200", "셀카 사진 조회 성공"),
+    COLLAGE_SELFIE_PHOTOS_OK(HttpStatus.OK, "COLLAGE2001", "콜라주용 셀카 사진 목록 조회 성공"),
+    COLLAGE_CREATED(HttpStatus.OK, "COLLAGE2002", "콜라주가 생성되었습니다."),
+    COLLAGES_OK(HttpStatus.OK, "COLLAGE2003", "콜라주 목록 조회 성공"),
+    COLLAGE_DETAIL_OK(HttpStatus.OK, "COLLAGE2004", "콜라주 상세 조회 성공"),
     ;
 
     private final HttpStatus httpStatus;
