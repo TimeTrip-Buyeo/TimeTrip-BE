@@ -45,11 +45,11 @@ public class CollageController {
             @CurrentUser User user,
             @RequestParam(required = false) Long collectionItemId,
             @RequestParam(required = false) Long spotId,
-            @RequestParam(defaultValue = "ko") String language
+            @RequestParam(required = false) String language
     ) {
         return ApiResponse.of(
                 SuccessCode.COLLAGE_SELFIE_PHOTOS_OK,
-                collageQueryService.getSelfiePhotoOptions(user, collectionItemId, spotId, parseLanguage(language))
+                collageQueryService.getSelfiePhotoOptions(user, collectionItemId, spotId, resolveLanguage(user, language))
         );
     }
 
@@ -102,7 +102,10 @@ public class CollageController {
                 .body(resource);
     }
 
-    private String parseLanguage(String language) {
+    private String resolveLanguage(User user, String language) {
+        if (language == null || language.isBlank()) {
+            return CollectionResponseDTO.normalizeLanguage(user.getLanguage());
+        }
         if (!CollectionResponseDTO.isSupportedLanguage(language)) {
             throw new CollageException(CollageErrorCode.INVALID_COLLAGE_LANGUAGE);
         }
