@@ -5,8 +5,11 @@ import com.example.timetrip.domain.collection.entity.CollectionItemPose;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Set;
 
 public class CollectionResponseDTO {
+
+    private static final Set<String> SUPPORTED_LANGUAGES = Set.of("ko", "en", "ja", "jp", "zh");
 
     public record CollectionItemListResponse(
             List<CollectionItemResponse> items
@@ -65,6 +68,10 @@ public class CollectionResponseDTO {
             case "zh" -> fallback(pose.getNameZh(), pose.getNameKo());
             default -> pose.getNameKo();
         };
+    }
+
+    public static boolean isSupportedLanguage(String language) {
+        return language == null || language.isBlank() || SUPPORTED_LANGUAGES.contains(language.toLowerCase());
     }
 
     public static String normalizeLanguage(String language) {

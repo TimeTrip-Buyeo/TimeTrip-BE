@@ -9,6 +9,12 @@ import java.util.Optional;
 
 public interface CollectionItemRepository extends JpaRepository<CollectionItem, Long> {
 
+    @EntityGraph(attributePaths = {"spot"})
+    List<CollectionItem> findAllByOrderByIdAsc();
+
+    @EntityGraph(attributePaths = {"spot"})
+    Optional<CollectionItem> findById(Long id);
+
     @EntityGraph(attributePaths = {"story", "spot"})
     List<CollectionItem> findAllByStoryIdOrderByIdAsc(Long storyId);
 
