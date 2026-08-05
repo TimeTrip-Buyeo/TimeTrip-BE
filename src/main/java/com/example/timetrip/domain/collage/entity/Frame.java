@@ -15,10 +15,9 @@ public class Frame {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "collage_id", nullable = false)
-    private Collage collage;
+    @Column(length = 100)
+    private String name;
 
-    @Column(length = 500)
+    @Column(nullable = false, length = 500)
     private String frameImageUrl;
 }

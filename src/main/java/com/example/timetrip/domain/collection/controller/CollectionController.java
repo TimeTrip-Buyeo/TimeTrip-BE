@@ -38,7 +38,7 @@ public class CollectionController {
             @PathVariable Long storyId,
             @RequestParam(required = false) String type,
             @RequestParam(required = false) Long spotId,
-            @RequestParam(defaultValue = "ko") String language
+            @RequestParam(required = false) String language
     ) {
         return ApiResponse.of(
                 SuccessCode.COLLECTION_ITEMS_OK,
@@ -47,7 +47,7 @@ public class CollectionController {
                         storyId,
                         spotId,
                         parseType(type),
-                        parseLanguage(language)
+                        resolveLanguage(user, language)
                 )
         );
     }
@@ -59,12 +59,13 @@ public class CollectionController {
             security = @SecurityRequirement(name = "bearerAuth")
     )
     public ApiResponse<CollectionResponseDTO.CollectionItemPoseListResponse> getCollectionItemPoses(
+            @CurrentUser User user,
             @PathVariable Long collectionItemId,
-            @RequestParam(defaultValue = "ko") String language
+            @RequestParam(required = false) String language
     ) {
         return ApiResponse.of(
                 SuccessCode.COLLECTION_ITEM_POSES_OK,
-                collectionQueryService.getCollectionItemPoses(collectionItemId, parseLanguage(language))
+                collectionQueryService.getCollectionItemPoses(collectionItemId, resolveLanguage(user, language))
         );
     }
 
@@ -80,7 +81,10 @@ public class CollectionController {
         }
     }
 
-    private String parseLanguage(String language) {
+    private String resolveLanguage(User user, String language) {
+        if (language == null || language.isBlank()) {
+            return CollectionResponseDTO.normalizeLanguage(user.getLanguage());
+        }
         if (!CollectionResponseDTO.isSupportedLanguage(language)) {
             throw new CollectionException(CollectionErrorCode.INVALID_COLLECTION_LANGUAGE);
         }
