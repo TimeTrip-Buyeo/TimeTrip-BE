@@ -1,0 +1,111 @@
+package com.example.timetrip.domain.collage.controller;
+
+import com.example.timetrip.domain.collage.dto.CollageRequestDTO;
+import com.example.timetrip.domain.collage.dto.CollageResponseDTO;
+import com.example.timetrip.domain.collage.exception.CollageErrorCode;
+import com.example.timetrip.domain.collage.exception.CollageException;
+import com.example.timetrip.domain.collage.service.command.CollageCommandService;
+import com.example.timetrip.domain.collage.service.query.CollageQueryService;
+import com.example.timetrip.domain.collection.dto.CollectionResponseDTO;
+import com.example.timetrip.domain.user.annotation.CurrentUser;
+import com.example.timetrip.domain.user.entity.User;
+import com.example.timetrip.global.apiPayload.ApiResponse;
+import com.example.timetrip.global.apiPayload.code.base.SuccessCode;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
+import org.springframework.core.io.Resource;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/collages")
+@RequiredArgsConstructor
+@Tag(name = "Collage", description = "부여 세컷 콜라주 API")
+public class CollageController {
+
+    private final CollageQueryService collageQueryService;
+    private final CollageCommandService collageCommandService;
+
+    @GetMapping("/selfie-photos")
+    @Operation(
+            summary = "콜라주용 셀카 사진 목록 조회",
+            description = "콜라주 생성을 위해 선택 가능한 내 셀카 사진 목록을 조회합니다. 인물/유물(collectionItemId) 또는 장소(spotId)로 필터링할 수 있습니다.",
+            security = @SecurityRequirement(name = "bearerAuth")
+    )
+    public ApiResponse<CollageResponseDTO.SelfiePhotoOptionListResponse> getSelfiePhotoOptions(
+            @CurrentUser User user,
+            @RequestParam(required = false) Long collectionItemId,
+            @RequestParam(required = false) Long spotId,
+            @RequestParam(defaultValue = "ko") String language
+    ) {
+        return ApiResponse.of(
+                SuccessCode.COLLAGE_SELFIE_PHOTOS_OK,
+                collageQueryService.getSelfiePhotoOptions(user, collectionItemId, spotId, parseLanguage(language))
+        );
+    }
+
+    @PostMapping
+    @Operation(
+            summary = "부여 세컷 콜라주 생성",
+            description = "선택한 셀카 사진 3장으로 세로형 세컷 콜라주를 생성하고 저장합니다.",
+            security = @SecurityRequirement(name = "bearerAuth")
+    )
+    public ApiResponse<CollageResponseDTO.CollageCreateResponse> createCollage(
+            @CurrentUser User user,
+            @RequestBody CollageRequestDTO.CollageCreateRequest request
+    ) {
+        return ApiResponse.of(SuccessCode.COLLAGE_CREATED, collageCommandService.create(user, request));
+    }
+
+    @GetMapping
+    @Operation(
+            summary = "콜라주 목록 조회",
+            description = "내가 저장한 콜라주 목록을 조회합니다.",
+            security = @SecurityRequirement(name = "bearerAuth")
+    )
+    public ApiResponse<CollageResponseDTO.CollageListResponse> getCollages(@CurrentUser User user) {
+        return ApiResponse.of(SuccessCode.COLLAGES_OK, collageQueryService.getCollages(user));
+    }
+
+    @GetMapping("/{collageId}")
+    @Operation(
+            summary = "콜라주 상세 조회",
+            description = "특정 콜라주의 상세 정보를 소유 유저만 조회합니다.",
+            security = @SecurityRequirement(name = "bearerAuth")
+    )
+    public ApiResponse<CollageResponseDTO.CollageDetailResponse> getCollageDetail(
+            @CurrentUser User user,
+            @PathVariable Long collageId
+    ) {
+        return ApiResponse.of(SuccessCode.COLLAGE_DETAIL_OK, collageQueryService.getCollageDetail(user, collageId));
+    }
+
+    @GetMapping("/{collageId}/file")
+    @Operation(
+            summary = "콜라주 이미지 파일 조회",
+            description = "생성된 콜라주 이미지 파일을 소유 유저만 조회합니다.",
+            security = @SecurityRequirement(name = "bearerAuth")
+    )
+    public ResponseEntity<Resource> getFile(@CurrentUser User user, @PathVariable Long collageId) {
+        Resource resource = collageQueryService.getFile(user, collageId);
+        return ResponseEntity.ok()
+                .contentType(MediaType.IMAGE_PNG)
+                .body(resource);
+    }
+
+    private String parseLanguage(String language) {
+        if (!CollectionResponseDTO.isSupportedLanguage(language)) {
+            throw new CollageException(CollageErrorCode.INVALID_COLLAGE_LANGUAGE);
+        }
+        return CollectionResponseDTO.normalizeLanguage(language);
+    }
+}
