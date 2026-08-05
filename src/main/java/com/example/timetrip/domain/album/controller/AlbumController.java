@@ -35,9 +35,9 @@ public class AlbumController {
     )
     public ApiResponse<AlbumResponseDTO.AlbumListResponse> getAlbums(
             @CurrentUser User user,
-            @RequestParam(defaultValue = "ko") String language
+            @RequestParam(required = false) String language
     ) {
-        return ApiResponse.of(SuccessCode.ALBUMS_OK, albumQueryService.getAlbums(user, parseLanguage(language)));
+        return ApiResponse.of(SuccessCode.ALBUMS_OK, albumQueryService.getAlbums(user, resolveLanguage(user, language)));
     }
 
     @GetMapping("/{collectionItemId}/photos")
@@ -49,11 +49,11 @@ public class AlbumController {
     public ApiResponse<AlbumResponseDTO.AlbumPhotoListResponse> getPhotos(
             @CurrentUser User user,
             @PathVariable Long collectionItemId,
-            @RequestParam(defaultValue = "ko") String language
+            @RequestParam(required = false) String language
     ) {
         return ApiResponse.of(
                 SuccessCode.ALBUM_PHOTOS_OK,
-                albumQueryService.getPhotos(user, collectionItemId, parseLanguage(language))
+                albumQueryService.getPhotos(user, collectionItemId, resolveLanguage(user, language))
         );
     }
 
@@ -66,15 +66,18 @@ public class AlbumController {
     public ApiResponse<AlbumResponseDTO.AlbumPhotoDetailResponse> getPhotoDetail(
             @CurrentUser User user,
             @PathVariable Long selfiePhotoId,
-            @RequestParam(defaultValue = "ko") String language
+            @RequestParam(required = false) String language
     ) {
         return ApiResponse.of(
                 SuccessCode.ALBUM_PHOTO_DETAIL_OK,
-                albumQueryService.getPhotoDetail(user, selfiePhotoId, parseLanguage(language))
+                albumQueryService.getPhotoDetail(user, selfiePhotoId, resolveLanguage(user, language))
         );
     }
 
-    private String parseLanguage(String language) {
+    private String resolveLanguage(User user, String language) {
+        if (language == null || language.isBlank()) {
+            return CollectionResponseDTO.normalizeLanguage(user.getLanguage());
+        }
         if (!CollectionResponseDTO.isSupportedLanguage(language)) {
             throw new AlbumException(AlbumErrorCode.INVALID_ALBUM_LANGUAGE);
         }
