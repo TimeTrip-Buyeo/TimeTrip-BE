@@ -45,6 +45,7 @@ public class CollageConverter {
         return new CollageResponseDTO.CollageCreateResponse(
                 collage.getId(),
                 toCollageImageUrl(collage),
+                collage.getFrameImageUrl(),
                 collage.getCreatedAt(),
                 true
         );
@@ -77,6 +78,7 @@ public class CollageConverter {
         return new CollageResponseDTO.CollageDetailResponse(
                 collage.getId(),
                 toCollageImageUrl(collage),
+                collage.getFrameImageUrl(),
                 photos,
                 collage.getCreatedAt(),
                 true
