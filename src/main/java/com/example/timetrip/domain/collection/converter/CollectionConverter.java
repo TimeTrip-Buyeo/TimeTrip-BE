@@ -27,6 +27,8 @@ public class CollectionConverter {
             LocalDateTime acquiredAt,
             String language
     ) {
+        boolean isAcquired = acquiredAt != null;
+
         return new CollectionResponseDTO.CollectionItemResponse(
                 item.getId(),
                 item.getStory().getId(),
@@ -34,9 +36,9 @@ public class CollectionConverter {
                 CollectionResponseDTO.resolveName(item, language),
                 item.getType().name().toLowerCase(),
                 item.getIsCharacter(),
-                item.getCardImageUrl(),
+                isAcquired ? item.getCardImageUrl() : null,
                 item.getBeforeImageUrl(),
-                acquiredAt != null,
+                isAcquired,
                 acquiredAt
         );
     }
