@@ -4,13 +4,10 @@ import com.example.timetrip.domain.collage.converter.CollageConverter;
 import com.example.timetrip.domain.collage.dto.CollageRequestDTO;
 import com.example.timetrip.domain.collage.dto.CollageResponseDTO;
 import com.example.timetrip.domain.collage.entity.Collage;
-import com.example.timetrip.domain.collage.entity.CollagePhoto;
 import com.example.timetrip.domain.collage.entity.Frame;
 import com.example.timetrip.domain.collage.entity.SelfiePhoto;
 import com.example.timetrip.domain.collage.exception.CollageErrorCode;
 import com.example.timetrip.domain.collage.exception.CollageException;
-import com.example.timetrip.domain.collage.repository.CollagePhotoRepository;
-import com.example.timetrip.domain.collage.repository.CollageRepository;
 import com.example.timetrip.domain.collage.repository.FrameRepository;
 import com.example.timetrip.domain.collage.repository.SelfiePhotoRepository;
 import com.example.timetrip.domain.user.entity.User;
@@ -18,7 +15,6 @@ import com.example.timetrip.global.storage.FileStorageService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import javax.imageio.ImageIO;
 import java.awt.Color;
@@ -27,7 +23,6 @@ import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -43,12 +38,10 @@ public class CollageCommandServiceImpl implements CollageCommandService {
 
     private final SelfiePhotoRepository selfiePhotoRepository;
     private final FrameRepository frameRepository;
-    private final CollageRepository collageRepository;
-    private final CollagePhotoRepository collagePhotoRepository;
     private final FileStorageService fileStorageService;
+    private final CollagePersistenceService collagePersistenceService;
 
     @Override
-    @Transactional
     public CollageResponseDTO.CollageCreateResponse create(
             User user,
             CollageRequestDTO.CollageCreateRequest request
@@ -59,29 +52,13 @@ public class CollageCommandServiceImpl implements CollageCommandService {
         byte[] composedImage = composeCollageImage(orderedSelfiePhotos);
         String resultImageUrl = fileStorageService.storeCollagePhoto(composedImage);
 
-        Collage collage;
         try {
-            collage = collageRepository.saveAndFlush(Collage.builder()
-                    .user(user)
-                    .frame(frame)
-                    .frameImageUrl(frame == null ? null : frame.getFrameImageUrl())
-                    .resultImageUrl(resultImageUrl)
-                    .createdAt(LocalDateTime.now())
-                    .build());
-
-            for (int i = 0; i < orderedSelfiePhotos.size(); i++) {
-                collagePhotoRepository.save(CollagePhoto.builder()
-                        .collage(collage)
-                        .selfiePhoto(orderedSelfiePhotos.get(i))
-                        .slotNumber((byte) (i + 1))
-                        .build());
-            }
+            Collage collage = collagePersistenceService.save(user, frame, resultImageUrl, orderedSelfiePhotos);
+            return CollageConverter.toCollageCreateResponse(collage);
         } catch (RuntimeException e) {
             fileStorageService.deleteCollagePhoto(resultImageUrl);
             throw e;
         }
-
-        return CollageConverter.toCollageCreateResponse(collage);
     }
 
     private List<SelfiePhoto> resolveOrderedSelfiePhotos(User user, List<Long> selfiePhotoIds) {
