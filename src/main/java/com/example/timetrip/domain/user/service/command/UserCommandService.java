@@ -13,4 +13,6 @@ public interface UserCommandService {
     UserResponseDTO.LoginResponse reissue(String refreshToken);
 
     void logout(Long userId, String accessToken);
+
+    void withdraw(Long userId, String accessToken);
 }

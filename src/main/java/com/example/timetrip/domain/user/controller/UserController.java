@@ -67,6 +67,15 @@ public class UserController {
         return ApiResponse.onSuccess(UserConverter.toUserInfoResponse(user));
     }
 
+    @Operation(summary = "회원 탈퇴", description = "계정을 소프트 삭제(deletedAt 기록)하고 토큰을 무효화합니다.",
+            security = @SecurityRequirement(name = "bearerAuth"))
+    @DeleteMapping("/users")
+    public ApiResponse<Void> withdraw(@CurrentUser User user, HttpServletRequest request) {
+        String accessToken = resolveToken(request);
+        userCommandService.withdraw(user.getId(), accessToken);
+        return ApiResponse.of(SuccessCode._NO_CONTENT, null);
+    }
+
     private String resolveToken(HttpServletRequest request) {
         String bearer = request.getHeader("Authorization");
         if (StringUtils.hasText(bearer) && bearer.startsWith("Bearer ")) {

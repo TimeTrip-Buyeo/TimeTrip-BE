@@ -3,6 +3,8 @@ package com.example.timetrip.domain.user.service.command;
 import com.example.timetrip.domain.user.dto.UserResponseDTO;
 import com.example.timetrip.domain.user.entity.User;
 import com.example.timetrip.domain.user.repository.UserRepository;
+import com.example.timetrip.domain.user.exception.UserErrorCode;
+import com.example.timetrip.domain.user.exception.UserException;
 import com.example.timetrip.global.exception.AuthException;
 import com.example.timetrip.global.exception.SecurityErrorCode;
 import com.example.timetrip.global.jwt.BlacklistTokenRepository;
@@ -35,6 +37,7 @@ public class UserCommandServiceImpl implements UserCommandService {
                 .map(user -> {
                     user.updateProfile(userInfo.getNickname(), userInfo.getProfileImageUrl());
                     user.updateLastLoginAt();
+                    user.reactivate();
                     return user;
                 })
                 .orElseGet(() -> userRepository.save(User.builder()
@@ -91,5 +94,13 @@ public class UserCommandServiceImpl implements UserCommandService {
         }
         // Refresh Token 삭제
         refreshTokenRepository.delete(userId);
+    }
+
+    @Override
+    public void withdraw(Long userId, String accessToken) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new UserException(UserErrorCode.USER_NOT_FOUND));
+        user.withdraw();
+        logout(userId, accessToken);
     }
 }
