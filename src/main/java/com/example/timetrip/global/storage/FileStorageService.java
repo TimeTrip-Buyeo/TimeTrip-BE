@@ -10,4 +10,10 @@ public interface FileStorageService {
     Resource loadSelfiePhoto(String objectKey);
 
     void deleteSelfiePhoto(String objectKey);
+
+    String storeCollagePhoto(byte[] imageBytes);
+
+    Resource loadCollagePhoto(String objectKey);
+
+    void deleteCollagePhoto(String objectKey);
 }

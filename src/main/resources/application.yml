@@ -57,8 +57,10 @@ app:
       bucket: ${AWS_S3_BUCKET:}
       region: ${AWS_REGION:ap-northeast-2}
       selfie-prefix: ${AWS_S3_SELFIE_PREFIX:selfie}
+      collage-prefix: ${AWS_S3_COLLAGE_PREFIX:collage}
     local:
       selfie-dir: ${LOCAL_SELFIE_UPLOAD_DIR:${user.dir}/uploads/selfie}
+      collage-dir: ${LOCAL_COLLAGE_UPLOAD_DIR:${user.dir}/uploads/collage}
 
 server:
   port: 8081
