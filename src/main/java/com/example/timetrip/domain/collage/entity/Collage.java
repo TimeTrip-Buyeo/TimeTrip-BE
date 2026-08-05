@@ -21,6 +21,10 @@ public class Collage {
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "frame_id")
+    private Frame frame;
+
     @Column(length = 500)
     private String frameImageUrl;
 
