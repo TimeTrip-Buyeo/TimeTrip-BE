@@ -4,6 +4,7 @@ import com.example.timetrip.domain.collection.dto.CollectionResponseDTO;
 import com.example.timetrip.domain.collection.entity.CollectionItem;
 import com.example.timetrip.domain.collection.exception.CollectionErrorCode;
 import com.example.timetrip.domain.collection.exception.CollectionException;
+import com.example.timetrip.domain.collection.service.command.CollectionCommandService;
 import com.example.timetrip.domain.collection.service.query.CollectionQueryService;
 import com.example.timetrip.domain.story.entity.Story;
 import com.example.timetrip.domain.user.annotation.CurrentUser;
@@ -16,6 +17,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -27,6 +29,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class CollectionController {
 
     private final CollectionQueryService collectionQueryService;
+    private final CollectionCommandService collectionCommandService;
 
     @GetMapping("/collections")
     @Operation(
@@ -60,6 +63,22 @@ public class CollectionController {
         return ApiResponse.of(
                 SuccessCode.COLLECTION_ITEM_DETAIL_OK,
                 collectionQueryService.getCollectionItemDetail(user, collectionItemId, resolveLanguage(user, language))
+        );
+    }
+
+    @PostMapping("/collections/items/{collectionItemId}/acquire")
+    @Operation(
+            summary = "도감 아이템 획득 처리",
+            description = "ARTIFACT(유물) 아이템을 획득 처리합니다. CHARACTER는 셀카 촬영을 통해서만 획득됩니다.",
+            security = @SecurityRequirement(name = "bearerAuth")
+    )
+    public ApiResponse<CollectionResponseDTO.CollectionItemAcquireResponse> acquireCollectionItem(
+            @CurrentUser User user,
+            @PathVariable Long collectionItemId
+    ) {
+        return ApiResponse.of(
+                SuccessCode.COLLECTION_ITEM_ACQUIRED,
+                collectionCommandService.acquireItem(user, collectionItemId)
         );
     }
 

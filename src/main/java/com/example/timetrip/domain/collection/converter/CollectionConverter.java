@@ -3,6 +3,7 @@ package com.example.timetrip.domain.collection.converter;
 import com.example.timetrip.domain.collection.dto.CollectionResponseDTO;
 import com.example.timetrip.domain.collection.entity.CollectionItem;
 import com.example.timetrip.domain.collection.entity.CollectionItemPose;
+import com.example.timetrip.domain.collection.entity.UserCollection;
 import com.example.timetrip.domain.story.entity.AudioFile;
 import com.example.timetrip.domain.story.entity.Story;
 
@@ -136,6 +137,26 @@ public class CollectionConverter {
                 audioFile.getLanguage(),
                 audioFile.getFilePath(),
                 audioFile.getDurationSec()
+        );
+    }
+
+    public static CollectionResponseDTO.CollectionItemAcquireResponse toCollectionItemAcquireResponse(
+            UserCollection userCollection,
+            String language
+    ) {
+        CollectionItem item = userCollection.getCollectionItem();
+        String name = CollectionResponseDTO.resolveName(item, language);
+
+        return new CollectionResponseDTO.CollectionItemAcquireResponse(
+                userCollection.getId(),
+                item.getId(),
+                name,
+                item.getType().name().toLowerCase(),
+                item.getIsCharacter(),
+                item.getCardImageUrl(),
+                userCollection.getAcquiredAt(),
+                "도감 획득!",
+                name + " 획득 완료! 도감에서 확인해보세요."
         );
     }
 }

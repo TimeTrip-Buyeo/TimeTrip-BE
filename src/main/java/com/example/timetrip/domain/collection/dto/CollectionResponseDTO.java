@@ -94,6 +94,19 @@ public class CollectionResponseDTO {
     ) {
     }
 
+    public record CollectionItemAcquireResponse(
+            Long userCollectionId,
+            Long collectionItemId,
+            String name,
+            String type,
+            Boolean isCharacter,
+            String cardImageUrl,
+            LocalDateTime acquiredAt,
+            String popupTitle,
+            String popupMessage
+    ) {
+    }
+
     public static String resolveName(CollectionItem item, String language) {
         return switch (normalizeLanguage(language)) {
             case "en" -> fallback(item.getNameEn(), item.getNameKo());
