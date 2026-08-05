@@ -3,6 +3,7 @@ package com.example.timetrip.domain.collage.converter;
 import com.example.timetrip.domain.collage.dto.CollageResponseDTO;
 import com.example.timetrip.domain.collage.entity.Collage;
 import com.example.timetrip.domain.collage.entity.CollagePhoto;
+import com.example.timetrip.domain.collage.entity.Frame;
 import com.example.timetrip.domain.collage.entity.SelfiePhoto;
 import com.example.timetrip.domain.collection.dto.CollectionResponseDTO;
 import com.example.timetrip.domain.collection.entity.CollectionItem;
@@ -45,6 +46,7 @@ public class CollageConverter {
         return new CollageResponseDTO.CollageCreateResponse(
                 collage.getId(),
                 toCollageImageUrl(collage),
+                toFrameId(collage),
                 collage.getFrameImageUrl(),
                 collage.getCreatedAt(),
                 true
@@ -78,11 +80,32 @@ public class CollageConverter {
         return new CollageResponseDTO.CollageDetailResponse(
                 collage.getId(),
                 toCollageImageUrl(collage),
+                toFrameId(collage),
                 collage.getFrameImageUrl(),
                 photos,
                 collage.getCreatedAt(),
                 true
         );
+    }
+
+    public static CollageResponseDTO.FrameListResponse toFrameListResponse(List<Frame> frames) {
+        List<CollageResponseDTO.FrameResponse> responses = frames.stream()
+                .map(CollageConverter::toFrameResponse)
+                .toList();
+
+        return new CollageResponseDTO.FrameListResponse(responses);
+    }
+
+    public static CollageResponseDTO.FrameResponse toFrameResponse(Frame frame) {
+        return new CollageResponseDTO.FrameResponse(
+                frame.getId(),
+                frame.getName(),
+                frame.getFrameImageUrl()
+        );
+    }
+
+    private static Long toFrameId(Collage collage) {
+        return collage.getFrame() == null ? null : collage.getFrame().getId();
     }
 
     public static CollageResponseDTO.CollagePhotoResponse toCollagePhotoResponse(CollagePhoto collagePhoto) {

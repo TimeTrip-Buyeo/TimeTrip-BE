@@ -17,5 +17,7 @@ public interface CollageQueryService {
 
     CollageResponseDTO.CollageDetailResponse getCollageDetail(User user, Long collageId);
 
+    CollageResponseDTO.FrameListResponse getFrames();
+
     Resource getFile(User user, Long collageId);
 }

@@ -9,4 +9,10 @@ public class CollageRequestDTO {
             Long frameId
     ) {
     }
+
+    public record FrameCreateRequest(
+            String name,
+            String frameImageUrl
+    ) {
+    }
 }

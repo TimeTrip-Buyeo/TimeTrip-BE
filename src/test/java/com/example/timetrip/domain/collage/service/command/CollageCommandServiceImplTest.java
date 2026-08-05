@@ -203,6 +203,41 @@ class CollageCommandServiceImplTest {
         verify(fileStorageService).deleteCollagePhoto("stored-key.png");
     }
 
+    @Test
+    void createFrame_success_savesAndReturnsFrame() {
+        CollageRequestDTO.FrameCreateRequest request =
+                new CollageRequestDTO.FrameCreateRequest("클래식", "classic.png");
+        when(frameRepository.save(any(Frame.class))).thenAnswer(invocation -> {
+            Frame toSave = invocation.getArgument(0);
+            return Frame.builder().id(1L).name(toSave.getName()).frameImageUrl(toSave.getFrameImageUrl()).build();
+        });
+
+        CollageResponseDTO.FrameResponse response = collageCommandService.createFrame(request);
+
+        assertThat(response.frameId()).isEqualTo(1L);
+        assertThat(response.name()).isEqualTo("클래식");
+        assertThat(response.frameImageUrl()).isEqualTo("classic.png");
+    }
+
+    @Test
+    void createFrame_throwsWhenFrameImageUrlIsBlank() {
+        CollageRequestDTO.FrameCreateRequest request =
+                new CollageRequestDTO.FrameCreateRequest("클래식", "  ");
+
+        assertThatThrownBy(() -> collageCommandService.createFrame(request))
+                .isInstanceOf(CollageException.class)
+                .hasFieldOrPropertyWithValue("baseErrorCode", CollageErrorCode.INVALID_FRAME_IMAGE_URL);
+    }
+
+    @Test
+    void createFrame_throwsWhenFrameImageUrlIsNull() {
+        CollageRequestDTO.FrameCreateRequest request = new CollageRequestDTO.FrameCreateRequest("클래식", null);
+
+        assertThatThrownBy(() -> collageCommandService.createFrame(request))
+                .isInstanceOf(CollageException.class)
+                .hasFieldOrPropertyWithValue("baseErrorCode", CollageErrorCode.INVALID_FRAME_IMAGE_URL);
+    }
+
     private SelfiePhoto selfiePhoto(Long id, User owner) {
         return SelfiePhoto.builder()
                 .id(id)

@@ -61,6 +61,20 @@ public class CollageCommandServiceImpl implements CollageCommandService {
         }
     }
 
+    @Override
+    public CollageResponseDTO.FrameResponse createFrame(CollageRequestDTO.FrameCreateRequest request) {
+        if (request.frameImageUrl() == null || request.frameImageUrl().isBlank()) {
+            throw new CollageException(CollageErrorCode.INVALID_FRAME_IMAGE_URL);
+        }
+
+        Frame frame = frameRepository.save(Frame.builder()
+                .name(request.name())
+                .frameImageUrl(request.frameImageUrl())
+                .build());
+
+        return CollageConverter.toFrameResponse(frame);
+    }
+
     private List<SelfiePhoto> resolveOrderedSelfiePhotos(User user, List<Long> selfiePhotoIds) {
         if (selfiePhotoIds == null
                 || selfiePhotoIds.size() != COLLAGE_PHOTO_COUNT

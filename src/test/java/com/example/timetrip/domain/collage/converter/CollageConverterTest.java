@@ -3,6 +3,7 @@ package com.example.timetrip.domain.collage.converter;
 import com.example.timetrip.domain.collage.dto.CollageResponseDTO;
 import com.example.timetrip.domain.collage.entity.Collage;
 import com.example.timetrip.domain.collage.entity.CollagePhoto;
+import com.example.timetrip.domain.collage.entity.Frame;
 import com.example.timetrip.domain.collage.entity.SelfiePhoto;
 import com.example.timetrip.domain.collection.entity.CollectionItem;
 import com.example.timetrip.domain.collection.entity.UserCollection;
@@ -68,9 +69,11 @@ class CollageConverterTest {
     }
 
     @Test
-    void toCollageCreateResponse_mapsImageUrlAndFrameImageUrl() {
+    void toCollageCreateResponse_mapsImageUrlFrameIdAndFrameImageUrl() {
+        Frame frame = Frame.builder().id(9L).frameImageUrl("frame-key.png").build();
         Collage collage = Collage.builder()
                 .id(10L)
+                .frame(frame)
                 .frameImageUrl("frame-key.png")
                 .resultImageUrl("result-key.png")
                 .createdAt(LocalDateTime.of(2026, 1, 1, 0, 0))
@@ -80,12 +83,13 @@ class CollageConverterTest {
 
         assertThat(response.collageId()).isEqualTo(10L);
         assertThat(response.imageUrl()).isEqualTo("/api/collages/10/file");
+        assertThat(response.frameId()).isEqualTo(9L);
         assertThat(response.frameImageUrl()).isEqualTo("frame-key.png");
         assertThat(response.shareable()).isTrue();
     }
 
     @Test
-    void toCollageCreateResponse_frameImageUrlNullWhenNoFrameSelected() {
+    void toCollageCreateResponse_frameFieldsNullWhenNoFrameSelected() {
         Collage collage = Collage.builder()
                 .id(11L)
                 .resultImageUrl("result-key.png")
@@ -94,6 +98,7 @@ class CollageConverterTest {
 
         CollageResponseDTO.CollageCreateResponse response = CollageConverter.toCollageCreateResponse(collage);
 
+        assertThat(response.frameId()).isNull();
         assertThat(response.frameImageUrl()).isNull();
     }
 
@@ -131,5 +136,19 @@ class CollageConverterTest {
         assertThat(response.collages().get(0).collageId()).isEqualTo(1L);
         assertThat(response.collages().get(0).thumbnailUrl()).isEqualTo("/api/collages/1/file");
         assertThat(response.collages().get(1).collageId()).isEqualTo(2L);
+    }
+
+    @Test
+    void toFrameListResponse_mapsEachFrame() {
+        Frame frame1 = Frame.builder().id(1L).name("클래식").frameImageUrl("classic.png").build();
+        Frame frame2 = Frame.builder().id(2L).name("네온").frameImageUrl("neon.png").build();
+
+        CollageResponseDTO.FrameListResponse response = CollageConverter.toFrameListResponse(List.of(frame1, frame2));
+
+        assertThat(response.frames()).hasSize(2);
+        assertThat(response.frames().get(0).frameId()).isEqualTo(1L);
+        assertThat(response.frames().get(0).name()).isEqualTo("클래식");
+        assertThat(response.frames().get(0).frameImageUrl()).isEqualTo("classic.png");
+        assertThat(response.frames().get(1).frameId()).isEqualTo(2L);
     }
 }

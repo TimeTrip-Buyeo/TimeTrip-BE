@@ -24,6 +24,7 @@ public class CollageResponseDTO {
     public record CollageCreateResponse(
             Long collageId,
             String imageUrl,
+            Long frameId,
             String frameImageUrl,
             LocalDateTime createdAt,
             Boolean shareable
@@ -45,6 +46,7 @@ public class CollageResponseDTO {
     public record CollageDetailResponse(
             Long collageId,
             String imageUrl,
+            Long frameId,
             String frameImageUrl,
             List<CollagePhotoResponse> photos,
             LocalDateTime createdAt,
@@ -56,6 +58,18 @@ public class CollageResponseDTO {
             Long selfiePhotoId,
             String photoUrl,
             Integer slotNumber
+    ) {
+    }
+
+    public record FrameListResponse(
+            List<FrameResponse> frames
+    ) {
+    }
+
+    public record FrameResponse(
+            Long frameId,
+            String name,
+            String frameImageUrl
     ) {
     }
 }

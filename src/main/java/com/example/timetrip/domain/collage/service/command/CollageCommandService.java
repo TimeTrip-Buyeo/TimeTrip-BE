@@ -7,4 +7,6 @@ import com.example.timetrip.domain.user.entity.User;
 public interface CollageCommandService {
 
     CollageResponseDTO.CollageCreateResponse create(User user, CollageRequestDTO.CollageCreateRequest request);
+
+    CollageResponseDTO.FrameResponse createFrame(CollageRequestDTO.FrameCreateRequest request);
 }

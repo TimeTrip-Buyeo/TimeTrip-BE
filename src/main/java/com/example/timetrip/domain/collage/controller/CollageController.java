@@ -53,6 +53,28 @@ public class CollageController {
         );
     }
 
+    @GetMapping("/frames")
+    @Operation(
+            summary = "콜라주 프레임 목록 조회",
+            description = "콜라주 생성 시 선택 가능한 프레임 템플릿 목록을 조회합니다.",
+            security = @SecurityRequirement(name = "bearerAuth")
+    )
+    public ApiResponse<CollageResponseDTO.FrameListResponse> getFrames() {
+        return ApiResponse.of(SuccessCode.COLLAGE_FRAMES_OK, collageQueryService.getFrames());
+    }
+
+    @PostMapping("/frames")
+    @Operation(
+            summary = "콜라주 프레임 등록",
+            description = "콜라주 생성 시 선택 가능한 프레임 템플릿을 등록합니다.",
+            security = @SecurityRequirement(name = "bearerAuth")
+    )
+    public ApiResponse<CollageResponseDTO.FrameResponse> createFrame(
+            @RequestBody CollageRequestDTO.FrameCreateRequest request
+    ) {
+        return ApiResponse.of(SuccessCode.FRAME_CREATED, collageCommandService.createFrame(request));
+    }
+
     @PostMapping
     @Operation(
             summary = "부여 세컷 콜라주 생성",

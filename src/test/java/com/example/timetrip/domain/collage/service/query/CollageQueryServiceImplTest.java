@@ -3,11 +3,13 @@ package com.example.timetrip.domain.collage.service.query;
 import com.example.timetrip.domain.collage.dto.CollageResponseDTO;
 import com.example.timetrip.domain.collage.entity.Collage;
 import com.example.timetrip.domain.collage.entity.CollagePhoto;
+import com.example.timetrip.domain.collage.entity.Frame;
 import com.example.timetrip.domain.collage.entity.SelfiePhoto;
 import com.example.timetrip.domain.collage.exception.CollageErrorCode;
 import com.example.timetrip.domain.collage.exception.CollageException;
 import com.example.timetrip.domain.collage.repository.CollagePhotoRepository;
 import com.example.timetrip.domain.collage.repository.CollageRepository;
+import com.example.timetrip.domain.collage.repository.FrameRepository;
 import com.example.timetrip.domain.collage.repository.SelfiePhotoRepository;
 import com.example.timetrip.domain.user.entity.User;
 import com.example.timetrip.global.storage.FileStorageService;
@@ -40,6 +42,8 @@ class CollageQueryServiceImplTest {
     private CollageRepository collageRepository;
     @Mock
     private CollagePhotoRepository collagePhotoRepository;
+    @Mock
+    private FrameRepository frameRepository;
     @Mock
     private FileStorageService fileStorageService;
 
@@ -122,6 +126,19 @@ class CollageQueryServiceImplTest {
         assertThatThrownBy(() -> collageQueryService.getCollageDetail(user, 7L))
                 .isInstanceOf(CollageException.class)
                 .hasFieldOrPropertyWithValue("baseErrorCode", CollageErrorCode.COLLAGE_ACCESS_DENIED);
+    }
+
+    @Test
+    void getFrames_mapsRepositoryResultInOrder() {
+        Frame frame1 = Frame.builder().id(1L).name("클래식").frameImageUrl("classic.png").build();
+        Frame frame2 = Frame.builder().id(2L).name("네온").frameImageUrl("neon.png").build();
+        when(frameRepository.findAllByOrderByIdAsc()).thenReturn(List.of(frame1, frame2));
+
+        CollageResponseDTO.FrameListResponse response = collageQueryService.getFrames();
+
+        assertThat(response.frames()).hasSize(2);
+        assertThat(response.frames().get(0).frameId()).isEqualTo(1L);
+        assertThat(response.frames().get(1).frameId()).isEqualTo(2L);
     }
 
     @Test

@@ -20,6 +20,8 @@ public enum SuccessCode implements BaseCode {
     COLLAGE_CREATED(HttpStatus.OK, "COLLAGE2002", "콜라주가 생성되었습니다."),
     COLLAGES_OK(HttpStatus.OK, "COLLAGE2003", "콜라주 목록 조회 성공"),
     COLLAGE_DETAIL_OK(HttpStatus.OK, "COLLAGE2004", "콜라주 상세 조회 성공"),
+    COLLAGE_FRAMES_OK(HttpStatus.OK, "COLLAGE2005", "프레임 목록 조회 성공"),
+    FRAME_CREATED(HttpStatus.CREATED, "COLLAGE2006", "프레임이 등록되었습니다."),
     ;
 
     private final HttpStatus httpStatus;

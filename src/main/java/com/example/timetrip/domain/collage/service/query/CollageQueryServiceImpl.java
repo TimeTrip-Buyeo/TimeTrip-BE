@@ -4,11 +4,13 @@ import com.example.timetrip.domain.collage.converter.CollageConverter;
 import com.example.timetrip.domain.collage.dto.CollageResponseDTO;
 import com.example.timetrip.domain.collage.entity.Collage;
 import com.example.timetrip.domain.collage.entity.CollagePhoto;
+import com.example.timetrip.domain.collage.entity.Frame;
 import com.example.timetrip.domain.collage.entity.SelfiePhoto;
 import com.example.timetrip.domain.collage.exception.CollageErrorCode;
 import com.example.timetrip.domain.collage.exception.CollageException;
 import com.example.timetrip.domain.collage.repository.CollagePhotoRepository;
 import com.example.timetrip.domain.collage.repository.CollageRepository;
+import com.example.timetrip.domain.collage.repository.FrameRepository;
 import com.example.timetrip.domain.collage.repository.SelfiePhotoRepository;
 import com.example.timetrip.domain.user.entity.User;
 import com.example.timetrip.global.storage.FileStorageService;
@@ -26,6 +28,7 @@ public class CollageQueryServiceImpl implements CollageQueryService {
     private final SelfiePhotoRepository selfiePhotoRepository;
     private final CollageRepository collageRepository;
     private final CollagePhotoRepository collagePhotoRepository;
+    private final FrameRepository frameRepository;
     private final FileStorageService fileStorageService;
 
     @Override
@@ -64,6 +67,13 @@ public class CollageQueryServiceImpl implements CollageQueryService {
         Collage collage = findOwnedCollage(user, collageId);
         List<CollagePhoto> collagePhotos = collagePhotoRepository.findAllByCollageIdOrderBySlotNumberAsc(collageId);
         return CollageConverter.toCollageDetailResponse(collage, collagePhotos);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public CollageResponseDTO.FrameListResponse getFrames() {
+        List<Frame> frames = frameRepository.findAllByOrderByIdAsc();
+        return CollageConverter.toFrameListResponse(frames);
     }
 
     @Override

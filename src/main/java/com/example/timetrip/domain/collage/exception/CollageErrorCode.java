@@ -15,7 +15,8 @@ public enum CollageErrorCode implements BaseErrorCode {
     FRAME_NOT_FOUND(HttpStatus.NOT_FOUND, "COLLAGE4042", "프레임을 찾을 수 없습니다."),
     COLLAGE_NOT_FOUND(HttpStatus.NOT_FOUND, "COLLAGE4043", "콜라주를 찾을 수 없습니다."),
     COLLAGE_ACCESS_DENIED(HttpStatus.FORBIDDEN, "COLLAGE4032", "해당 콜라주에 접근 권한이 없습니다."),
-    COLLAGE_IMAGE_COMPOSITION_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "COLLAGE5001", "콜라주 이미지 생성에 실패했습니다.");
+    COLLAGE_IMAGE_COMPOSITION_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "COLLAGE5001", "콜라주 이미지 생성에 실패했습니다."),
+    INVALID_FRAME_IMAGE_URL(HttpStatus.BAD_REQUEST, "COLLAGE4003", "프레임 이미지 URL이 유효하지 않습니다.");
 
     private final HttpStatus httpStatus;
     private final String code;
