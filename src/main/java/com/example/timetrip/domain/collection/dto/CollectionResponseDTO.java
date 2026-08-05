@@ -2,6 +2,8 @@ package com.example.timetrip.domain.collection.dto;
 
 import com.example.timetrip.domain.collection.entity.CollectionItem;
 import com.example.timetrip.domain.collection.entity.CollectionItemPose;
+import com.example.timetrip.domain.spot.entity.Spot;
+import com.example.timetrip.domain.story.entity.Story;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -52,12 +54,79 @@ public class CollectionResponseDTO {
     ) {
     }
 
+    public record StoryTopicListResponse(
+            List<StoryTopicResponse> stories
+    ) {
+    }
+
+    public record StoryTopicResponse(
+            Long storyId,
+            Long spotId,
+            String title,
+            String thumbnailUrl,
+            Integer totalCollectionCount,
+            Integer acquiredCollectionCount,
+            Integer progressRate
+    ) {
+    }
+
+    public record CollectionItemDetailResponse(
+            Long collectionItemId,
+            Long storyId,
+            Long spotId,
+            String spotName,
+            String name,
+            String type,
+            Boolean isCharacter,
+            String cardImageUrl,
+            String detailImageUrl,
+            String description,
+            List<AudioFileResponse> audioFiles,
+            Boolean isAcquired,
+            LocalDateTime acquiredAt
+    ) {
+    }
+
+    public record AudioFileResponse(
+            String language,
+            String filePath,
+            Integer durationSec
+    ) {
+    }
+
     public static String resolveName(CollectionItem item, String language) {
         return switch (normalizeLanguage(language)) {
             case "en" -> fallback(item.getNameEn(), item.getNameKo());
             case "ja" -> fallback(item.getNameJp(), item.getNameKo());
             case "zh" -> fallback(item.getNameZh(), item.getNameKo());
             default -> item.getNameKo();
+        };
+    }
+
+    public static String resolveDescription(CollectionItem item, String language) {
+        return switch (normalizeLanguage(language)) {
+            case "en" -> fallback(item.getDescriptionEn(), item.getDescriptionKo());
+            case "ja" -> fallback(item.getDescriptionJp(), item.getDescriptionKo());
+            case "zh" -> fallback(item.getDescriptionZh(), item.getDescriptionKo());
+            default -> item.getDescriptionKo();
+        };
+    }
+
+    public static String resolveSpotName(Spot spot, String language) {
+        return switch (normalizeLanguage(language)) {
+            case "en" -> fallback(spot.getNameEn(), spot.getNameKo());
+            case "ja" -> fallback(spot.getNameJp(), spot.getNameKo());
+            case "zh" -> fallback(spot.getNameZh(), spot.getNameKo());
+            default -> spot.getNameKo();
+        };
+    }
+
+    public static String resolveStoryTitle(Story story, String language) {
+        return switch (normalizeLanguage(language)) {
+            case "en" -> fallback(story.getTitleEn(), story.getTitleKo());
+            case "ja" -> fallback(story.getTitleJa(), story.getTitleKo());
+            case "zh" -> fallback(story.getTitleZh(), story.getTitleKo());
+            default -> story.getTitleKo();
         };
     }
 
