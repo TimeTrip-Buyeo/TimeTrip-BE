@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -67,13 +68,14 @@ public class CollageController {
     @PostMapping("/frames")
     @Operation(
             summary = "콜라주 프레임 등록",
-            description = "콜라주 생성 시 선택 가능한 프레임 템플릿을 등록합니다.",
+            description = "콜라주 생성 시 선택 가능한 프레임 템플릿을 등록합니다. 관리자 전용 API로, X-Admin-Key 헤더가 서버에 설정된 값과 일치해야 합니다.",
             security = @SecurityRequirement(name = "bearerAuth")
     )
     public ApiResponse<CollageResponseDTO.FrameResponse> createFrame(
+            @RequestHeader(value = "X-Admin-Key", required = false) String adminKey,
             @RequestBody CollageRequestDTO.FrameCreateRequest request
     ) {
-        return ApiResponse.of(SuccessCode.FRAME_CREATED, collageCommandService.createFrame(request));
+        return ApiResponse.of(SuccessCode.FRAME_CREATED, collageCommandService.createFrame(adminKey, request));
     }
 
     @PostMapping

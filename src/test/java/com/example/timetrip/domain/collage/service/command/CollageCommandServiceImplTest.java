@@ -11,10 +11,10 @@ import com.example.timetrip.domain.collage.repository.FrameRepository;
 import com.example.timetrip.domain.collage.repository.SelfiePhotoRepository;
 import com.example.timetrip.domain.user.entity.User;
 import com.example.timetrip.global.storage.FileStorageService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.core.io.ByteArrayResource;
@@ -50,10 +50,17 @@ class CollageCommandServiceImplTest {
     @Mock
     private CollagePersistenceService collagePersistenceService;
 
-    @InjectMocks
+    private static final String ADMIN_KEY = "test-admin-key";
+
     private CollageCommandServiceImpl collageCommandService;
 
     private final User user = User.builder().id(1L).build();
+
+    @BeforeEach
+    void setUp() {
+        collageCommandService = new CollageCommandServiceImpl(
+                selfiePhotoRepository, frameRepository, fileStorageService, collagePersistenceService, ADMIN_KEY);
+    }
 
     @Test
     void create_throwsWhenSelfiePhotoIdsIsNull() {
@@ -206,25 +213,58 @@ class CollageCommandServiceImplTest {
     @Test
     void createFrame_success_savesAndReturnsFrame() {
         CollageRequestDTO.FrameCreateRequest request =
-                new CollageRequestDTO.FrameCreateRequest("클래식", "classic.png");
+                new CollageRequestDTO.FrameCreateRequest("클래식", "https://cdn.timetrip.app/frames/classic.png");
         when(frameRepository.save(any(Frame.class))).thenAnswer(invocation -> {
             Frame toSave = invocation.getArgument(0);
             return Frame.builder().id(1L).name(toSave.getName()).frameImageUrl(toSave.getFrameImageUrl()).build();
         });
 
-        CollageResponseDTO.FrameResponse response = collageCommandService.createFrame(request);
+        CollageResponseDTO.FrameResponse response = collageCommandService.createFrame(ADMIN_KEY, request);
 
         assertThat(response.frameId()).isEqualTo(1L);
         assertThat(response.name()).isEqualTo("클래식");
-        assertThat(response.frameImageUrl()).isEqualTo("classic.png");
+        assertThat(response.frameImageUrl()).isEqualTo("https://cdn.timetrip.app/frames/classic.png");
+    }
+
+    @Test
+    void createFrame_throwsWhenAdminKeyIsMissing() {
+        CollageRequestDTO.FrameCreateRequest request =
+                new CollageRequestDTO.FrameCreateRequest("클래식", "https://cdn.timetrip.app/frames/classic.png");
+
+        assertThatThrownBy(() -> collageCommandService.createFrame(null, request))
+                .isInstanceOf(CollageException.class)
+                .hasFieldOrPropertyWithValue("baseErrorCode", CollageErrorCode.FRAME_ADMIN_ACCESS_DENIED);
+
+        verify(frameRepository, never()).save(any());
+    }
+
+    @Test
+    void createFrame_throwsWhenAdminKeyIsWrong() {
+        CollageRequestDTO.FrameCreateRequest request =
+                new CollageRequestDTO.FrameCreateRequest("클래식", "https://cdn.timetrip.app/frames/classic.png");
+
+        assertThatThrownBy(() -> collageCommandService.createFrame("wrong-key", request))
+                .isInstanceOf(CollageException.class)
+                .hasFieldOrPropertyWithValue("baseErrorCode", CollageErrorCode.FRAME_ADMIN_ACCESS_DENIED);
+    }
+
+    @Test
+    void createFrame_throwsWhenAdminKeyNotConfigured() {
+        CollageCommandServiceImpl serviceWithoutAdminKey = new CollageCommandServiceImpl(
+                selfiePhotoRepository, frameRepository, fileStorageService, collagePersistenceService, "");
+        CollageRequestDTO.FrameCreateRequest request =
+                new CollageRequestDTO.FrameCreateRequest("클래식", "https://cdn.timetrip.app/frames/classic.png");
+
+        assertThatThrownBy(() -> serviceWithoutAdminKey.createFrame(ADMIN_KEY, request))
+                .isInstanceOf(CollageException.class)
+                .hasFieldOrPropertyWithValue("baseErrorCode", CollageErrorCode.FRAME_ADMIN_ACCESS_DENIED);
     }
 
     @Test
     void createFrame_throwsWhenFrameImageUrlIsBlank() {
-        CollageRequestDTO.FrameCreateRequest request =
-                new CollageRequestDTO.FrameCreateRequest("클래식", "  ");
+        CollageRequestDTO.FrameCreateRequest request = new CollageRequestDTO.FrameCreateRequest("클래식", "  ");
 
-        assertThatThrownBy(() -> collageCommandService.createFrame(request))
+        assertThatThrownBy(() -> collageCommandService.createFrame(ADMIN_KEY, request))
                 .isInstanceOf(CollageException.class)
                 .hasFieldOrPropertyWithValue("baseErrorCode", CollageErrorCode.INVALID_FRAME_IMAGE_URL);
     }
@@ -233,7 +273,17 @@ class CollageCommandServiceImplTest {
     void createFrame_throwsWhenFrameImageUrlIsNull() {
         CollageRequestDTO.FrameCreateRequest request = new CollageRequestDTO.FrameCreateRequest("클래식", null);
 
-        assertThatThrownBy(() -> collageCommandService.createFrame(request))
+        assertThatThrownBy(() -> collageCommandService.createFrame(ADMIN_KEY, request))
+                .isInstanceOf(CollageException.class)
+                .hasFieldOrPropertyWithValue("baseErrorCode", CollageErrorCode.INVALID_FRAME_IMAGE_URL);
+    }
+
+    @Test
+    void createFrame_throwsWhenFrameImageUrlHasUnsupportedScheme() {
+        CollageRequestDTO.FrameCreateRequest request =
+                new CollageRequestDTO.FrameCreateRequest("클래식", "ftp://cdn.timetrip.app/frames/classic.png");
+
+        assertThatThrownBy(() -> collageCommandService.createFrame(ADMIN_KEY, request))
                 .isInstanceOf(CollageException.class)
                 .hasFieldOrPropertyWithValue("baseErrorCode", CollageErrorCode.INVALID_FRAME_IMAGE_URL);
     }

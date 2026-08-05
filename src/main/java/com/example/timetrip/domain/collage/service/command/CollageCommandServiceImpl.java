@@ -12,7 +12,7 @@ import com.example.timetrip.domain.collage.repository.FrameRepository;
 import com.example.timetrip.domain.collage.repository.SelfiePhotoRepository;
 import com.example.timetrip.domain.user.entity.User;
 import com.example.timetrip.global.storage.FileStorageService;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
 
@@ -23,12 +23,15 @@ import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 @Service
-@RequiredArgsConstructor
 public class CollageCommandServiceImpl implements CollageCommandService {
 
     private static final int COLLAGE_PHOTO_COUNT = 3;
@@ -40,6 +43,21 @@ public class CollageCommandServiceImpl implements CollageCommandService {
     private final FrameRepository frameRepository;
     private final FileStorageService fileStorageService;
     private final CollagePersistenceService collagePersistenceService;
+    private final String frameAdminKey;
+
+    public CollageCommandServiceImpl(
+            SelfiePhotoRepository selfiePhotoRepository,
+            FrameRepository frameRepository,
+            FileStorageService fileStorageService,
+            CollagePersistenceService collagePersistenceService,
+            @Value("${app.admin.frame-key:}") String frameAdminKey
+    ) {
+        this.selfiePhotoRepository = selfiePhotoRepository;
+        this.frameRepository = frameRepository;
+        this.fileStorageService = fileStorageService;
+        this.collagePersistenceService = collagePersistenceService;
+        this.frameAdminKey = frameAdminKey;
+    }
 
     @Override
     public CollageResponseDTO.CollageCreateResponse create(
@@ -62,10 +80,11 @@ public class CollageCommandServiceImpl implements CollageCommandService {
     }
 
     @Override
-    public CollageResponseDTO.FrameResponse createFrame(CollageRequestDTO.FrameCreateRequest request) {
-        if (request.frameImageUrl() == null || request.frameImageUrl().isBlank()) {
-            throw new CollageException(CollageErrorCode.INVALID_FRAME_IMAGE_URL);
+    public CollageResponseDTO.FrameResponse createFrame(String adminKey, CollageRequestDTO.FrameCreateRequest request) {
+        if (!isValidAdminKey(adminKey)) {
+            throw new CollageException(CollageErrorCode.FRAME_ADMIN_ACCESS_DENIED);
         }
+        validateFrameImageUrl(request.frameImageUrl());
 
         Frame frame = frameRepository.save(Frame.builder()
                 .name(request.name())
@@ -73,6 +92,31 @@ public class CollageCommandServiceImpl implements CollageCommandService {
                 .build());
 
         return CollageConverter.toFrameResponse(frame);
+    }
+
+    private boolean isValidAdminKey(String adminKey) {
+        if (frameAdminKey.isBlank() || adminKey == null) {
+            return false;
+        }
+        return MessageDigest.isEqual(
+                frameAdminKey.getBytes(StandardCharsets.UTF_8),
+                adminKey.getBytes(StandardCharsets.UTF_8)
+        );
+    }
+
+    private void validateFrameImageUrl(String frameImageUrl) {
+        if (frameImageUrl == null || frameImageUrl.isBlank()) {
+            throw new CollageException(CollageErrorCode.INVALID_FRAME_IMAGE_URL);
+        }
+
+        try {
+            String scheme = new URI(frameImageUrl).getScheme();
+            if (scheme == null || !(scheme.equals("http") || scheme.equals("https"))) {
+                throw new CollageException(CollageErrorCode.INVALID_FRAME_IMAGE_URL);
+            }
+        } catch (URISyntaxException e) {
+            throw new CollageException(CollageErrorCode.INVALID_FRAME_IMAGE_URL);
+        }
     }
 
     private List<SelfiePhoto> resolveOrderedSelfiePhotos(User user, List<Long> selfiePhotoIds) {

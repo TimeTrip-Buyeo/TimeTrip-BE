@@ -8,5 +8,5 @@ public interface CollageCommandService {
 
     CollageResponseDTO.CollageCreateResponse create(User user, CollageRequestDTO.CollageCreateRequest request);
 
-    CollageResponseDTO.FrameResponse createFrame(CollageRequestDTO.FrameCreateRequest request);
+    CollageResponseDTO.FrameResponse createFrame(String adminKey, CollageRequestDTO.FrameCreateRequest request);
 }
