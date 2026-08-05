@@ -3,8 +3,6 @@ package com.example.timetrip.global.config;
 import com.example.timetrip.global.jwt.BlacklistTokenRepository;
 import com.example.timetrip.global.jwt.JwtAuthenticationFilter;
 import com.example.timetrip.global.jwt.JwtProvider;
-import com.example.timetrip.global.oauth2.CustomOAuth2UserService;
-import com.example.timetrip.global.oauth2.OAuth2SuccessHandler;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -28,18 +26,14 @@ public class SecurityConfig {
 
     private final JwtProvider jwtProvider;
     private final BlacklistTokenRepository blacklistTokenRepository;
-    private final CustomOAuth2UserService customOAuth2UserService;
-    private final OAuth2SuccessHandler oAuth2SuccessHandler;
 
     private static final String[] WHITELIST = {
             "/swagger-ui/**",
             "/v3/api-docs/**",
             "/swagger-ui.html",
-            "/auth/token",
-            "/oauth2/**",
-            "/login/oauth2/**",
-            "/login",
-            "/home"
+            "/auth/token/reissue",
+            "/users/kakao",
+            "/users/google"
     };
 
     @Bean
@@ -55,22 +49,6 @@ public class SecurityConfig {
                     auth.requestMatchers(HttpMethod.GET, "/api/spots", "/api/spots/*", "/api/spots/*/stories").permitAll();
                     auth.anyRequest().authenticated();
                 })
-                .oauth2Login(oauth2 -> oauth2
-                        .userInfoEndpoint(endpoint ->
-                                endpoint.userService(customOAuth2UserService))
-                        .successHandler(oAuth2SuccessHandler)
-                        .failureHandler((request, response, exception) -> {
-                            log.error("OAuth2 로그인 실패: {}", exception.getMessage(), exception);
-                            response.setStatus(400);
-                            response.setContentType(MediaType.APPLICATION_JSON_VALUE + ";charset=UTF-8");
-                            java.util.Map<String, Object> body = new java.util.LinkedHashMap<>();
-                            body.put("isSuccess", false);
-                            body.put("code", "SEC400_0");
-                            body.put("message", "OAuth2 로그인 실패: " + exception.getMessage());
-                            body.put("result", null);
-                            response.getWriter().write(new ObjectMapper().writeValueAsString(body));
-                        })
-                )
                 .exceptionHandling(exception -> exception
                         .authenticationEntryPoint(unauthorizedEntryPoint())
                 )

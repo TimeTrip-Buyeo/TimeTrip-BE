@@ -7,4 +7,9 @@ public class UserRequestDTO {
             String refreshToken
     ) {
     }
+
+    public record SocialLoginRequest(
+            String accessToken
+    ) {
+    }
 }

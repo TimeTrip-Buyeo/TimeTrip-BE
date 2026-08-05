@@ -14,7 +14,8 @@ public enum SecurityErrorCode implements BaseErrorCode {
     EXPIRED_TOKEN(HttpStatus.UNAUTHORIZED, "SEC401_2", "만료된 토큰입니다."),
     UNSUPPORTED_TOKEN(HttpStatus.UNAUTHORIZED, "SEC401_3", "지원하지 않는 토큰입니다."),
     REFRESH_TOKEN_NOT_FOUND(HttpStatus.NOT_FOUND, "SEC404_0", "리프레시 토큰이 존재하지 않습니다."),
-    REFRESH_TOKEN_MISMATCH(HttpStatus.NOT_FOUND, "SEC404_1", "리프레시 토큰이 일치하지 않습니다.");
+    REFRESH_TOKEN_MISMATCH(HttpStatus.NOT_FOUND, "SEC404_1", "리프레시 토큰이 일치하지 않습니다."),
+    INVALID_SOCIAL_TOKEN(HttpStatus.UNAUTHORIZED, "SEC401_4", "유효하지 않은 소셜 로그인 토큰입니다.");
 
     private final HttpStatus httpStatus;
     private final String code;

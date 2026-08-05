@@ -16,7 +16,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
-import java.util.Collections;
 
 @Service
 @RequiredArgsConstructor
@@ -50,6 +49,19 @@ public class UserCommandServiceImpl implements UserCommandService {
     }
 
     @Override
+    public UserResponseDTO.LoginResponse login(OAuth2UserInfo userInfo, User.Provider provider) {
+        User user = saveOrUpdate(userInfo, provider);
+        CustomOAuth2User loginUser = new CustomOAuth2User(user);
+
+        String accessToken = jwtProvider.createAccessToken(loginUser);
+        String refreshToken = jwtProvider.createRefreshToken(loginUser);
+
+        refreshTokenRepository.save(user.getId(), refreshToken, REFRESH_TOKEN_TTL);
+
+        return new UserResponseDTO.LoginResponse(accessToken, refreshToken);
+    }
+
+    @Override
     public UserResponseDTO.LoginResponse reissue(String refreshToken) {
         if (!jwtProvider.isValid(refreshToken)) {
             throw new AuthException(SecurityErrorCode.INVALID_TOKEN);
@@ -60,7 +72,7 @@ public class UserCommandServiceImpl implements UserCommandService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new AuthException(SecurityErrorCode.INVALID_TOKEN));
 
-        CustomOAuth2User loginUser = new CustomOAuth2User(user, Collections.emptyMap());
+        CustomOAuth2User loginUser = new CustomOAuth2User(user);
 
         String newAccessToken = jwtProvider.createAccessToken(loginUser);
         String newRefreshToken = jwtProvider.createRefreshToken(loginUser);

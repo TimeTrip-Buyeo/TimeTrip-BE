@@ -1,0 +1,90 @@
+package com.example.timetrip.global.oauth2;
+
+import com.example.timetrip.domain.user.entity.User;
+import com.example.timetrip.global.exception.AuthException;
+import com.example.timetrip.global.exception.SecurityErrorCode;
+import com.example.timetrip.global.oauth2.userinfo.GoogleOAuth2UserInfo;
+import com.example.timetrip.global.oauth2.userinfo.KakaoOAuth2UserInfo;
+import com.example.timetrip.global.oauth2.userinfo.OAuth2UserInfo;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.stereotype.Component;
+import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.web.reactive.function.client.WebClientResponseException;
+import org.springframework.web.util.UriComponentsBuilder;
+
+import java.time.Duration;
+import java.util.Map;
+
+// 앱이 카카오/구글 SDK로 직접 받은 accessToken을 각 provider의 사용자 정보 API에 검증하는 진입점.
+@Slf4j
+@Component
+public class SocialLoginClient {
+
+    private static final Duration TIMEOUT = Duration.ofSeconds(5);
+    private static final String KAKAO_USER_INFO_URI = "https://kapi.kakao.com/v2/user/me";
+    private static final String GOOGLE_USER_INFO_URI = "https://www.googleapis.com/oauth2/v3/userinfo";
+    private static final String GOOGLE_TOKEN_INFO_URI = "https://oauth2.googleapis.com/tokeninfo";
+
+    private final WebClient webClient = WebClient.create();
+
+    @Value("${oauth2.google.client-id}")
+    private String googleClientId;
+
+    public OAuth2UserInfo fetchUserInfo(User.Provider provider, String accessToken) {
+        if (provider == User.Provider.GOOGLE) {
+            verifyGoogleAudience(accessToken);
+        }
+
+        String uri = switch (provider) {
+            case KAKAO -> KAKAO_USER_INFO_URI;
+            case GOOGLE -> GOOGLE_USER_INFO_URI;
+        };
+
+        Map<String, Object> attributes = requestUserInfo(provider, uri, accessToken);
+
+        if (attributes == null) {
+            throw new AuthException(SecurityErrorCode.INVALID_SOCIAL_TOKEN);
+        }
+
+        return switch (provider) {
+            case KAKAO -> new KakaoOAuth2UserInfo(attributes);
+            case GOOGLE -> new GoogleOAuth2UserInfo(attributes);
+        };
+    }
+
+    // 구글 access token이 우리 앱(googleClientId) 앞으로 발급된 게 맞는지 확인한다.
+    // 이 검증이 없으면 다른 구글 연동 앱에서 발급된 토큰도 userinfo 조회를 통과해버린다.
+    private void verifyGoogleAudience(String accessToken) {
+        String tokenInfoUri = UriComponentsBuilder.fromUriString(GOOGLE_TOKEN_INFO_URI)
+                .queryParam("access_token", accessToken)
+                .build()
+                .toUriString();
+
+        Map<String, Object> tokenInfo = requestUserInfo(User.Provider.GOOGLE, tokenInfoUri, null);
+
+        if (tokenInfo == null || !googleClientId.equals(tokenInfo.get("aud"))) {
+            log.warn("구글 access token의 발급 대상(aud)이 일치하지 않습니다.");
+            throw new AuthException(SecurityErrorCode.INVALID_SOCIAL_TOKEN);
+        }
+    }
+
+    private Map<String, Object> requestUserInfo(User.Provider provider, String uri, String bearerToken) {
+        try {
+            return webClient.get()
+                    .uri(uri)
+                    .headers(headers -> {
+                        if (bearerToken != null) {
+                            headers.setBearerAuth(bearerToken);
+                        }
+                    })
+                    .retrieve()
+                    .bodyToMono(new ParameterizedTypeReference<Map<String, Object>>() {})
+                    .block(TIMEOUT);
+        } catch (WebClientResponseException e) {
+            log.warn("소셜 로그인 토큰 검증 실패 - provider: {}, status: {}", provider, e.getStatusCode());
+            throw new AuthException(SecurityErrorCode.INVALID_SOCIAL_TOKEN);
+        }
+    }
+}
