@@ -16,6 +16,7 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -121,6 +122,20 @@ public class CollageController {
         Resource resource = collageQueryService.getFile(user, collageId);
         return ResponseEntity.ok()
                 .contentType(MediaType.IMAGE_PNG)
+                .body(resource);
+    }
+
+    @GetMapping("/{collageId}/download")
+    @Operation(
+            summary = "콜라주 이미지 다운로드",
+            description = "생성된 콜라주 이미지를 다운로드용으로 조회합니다. 소유 유저만 가능하며 Content-Disposition: attachment로 응답합니다.",
+            security = @SecurityRequirement(name = "bearerAuth")
+    )
+    public ResponseEntity<Resource> downloadFile(@CurrentUser User user, @PathVariable Long collageId) {
+        Resource resource = collageQueryService.getFile(user, collageId);
+        return ResponseEntity.ok()
+                .contentType(MediaType.IMAGE_PNG)
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"collage-" + collageId + ".png\"")
                 .body(resource);
     }
 
