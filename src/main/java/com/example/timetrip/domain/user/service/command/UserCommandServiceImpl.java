@@ -3,6 +3,8 @@ package com.example.timetrip.domain.user.service.command;
 import com.example.timetrip.domain.user.dto.UserResponseDTO;
 import com.example.timetrip.domain.user.entity.User;
 import com.example.timetrip.domain.user.repository.UserRepository;
+import com.example.timetrip.domain.user.exception.UserErrorCode;
+import com.example.timetrip.domain.user.exception.UserException;
 import com.example.timetrip.global.exception.AuthException;
 import com.example.timetrip.global.exception.SecurityErrorCode;
 import com.example.timetrip.global.jwt.BlacklistTokenRepository;
@@ -16,7 +18,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
-import java.util.Collections;
 
 @Service
 @RequiredArgsConstructor
@@ -36,6 +37,7 @@ public class UserCommandServiceImpl implements UserCommandService {
                 .map(user -> {
                     user.updateProfile(userInfo.getNickname(), userInfo.getProfileImageUrl());
                     user.updateLastLoginAt();
+                    user.reactivate();
                     return user;
                 })
                 .orElseGet(() -> userRepository.save(User.builder()
@@ -50,6 +52,19 @@ public class UserCommandServiceImpl implements UserCommandService {
     }
 
     @Override
+    public UserResponseDTO.LoginResponse login(OAuth2UserInfo userInfo, User.Provider provider) {
+        User user = saveOrUpdate(userInfo, provider);
+        CustomOAuth2User loginUser = new CustomOAuth2User(user);
+
+        String accessToken = jwtProvider.createAccessToken(loginUser);
+        String refreshToken = jwtProvider.createRefreshToken(loginUser);
+
+        refreshTokenRepository.save(user.getId(), refreshToken, REFRESH_TOKEN_TTL);
+
+        return new UserResponseDTO.LoginResponse(accessToken, refreshToken);
+    }
+
+    @Override
     public UserResponseDTO.LoginResponse reissue(String refreshToken) {
         if (!jwtProvider.isValid(refreshToken)) {
             throw new AuthException(SecurityErrorCode.INVALID_TOKEN);
@@ -60,7 +75,7 @@ public class UserCommandServiceImpl implements UserCommandService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new AuthException(SecurityErrorCode.INVALID_TOKEN));
 
-        CustomOAuth2User loginUser = new CustomOAuth2User(user, Collections.emptyMap());
+        CustomOAuth2User loginUser = new CustomOAuth2User(user);
 
         String newAccessToken = jwtProvider.createAccessToken(loginUser);
         String newRefreshToken = jwtProvider.createRefreshToken(loginUser);
@@ -79,5 +94,13 @@ public class UserCommandServiceImpl implements UserCommandService {
         }
         // Refresh Token 삭제
         refreshTokenRepository.delete(userId);
+    }
+
+    @Override
+    public void withdraw(Long userId, String accessToken) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new UserException(UserErrorCode.USER_NOT_FOUND));
+        user.withdraw();
+        logout(userId, accessToken);
     }
 }
