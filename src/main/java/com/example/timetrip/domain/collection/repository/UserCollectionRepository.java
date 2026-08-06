@@ -23,15 +23,4 @@ public interface UserCollectionRepository extends JpaRepository<UserCollection, 
             @Param("userId") Long userId,
             @Param("collectionItemIds") List<Long> collectionItemIds
     );
-
-    @Query("""
-            select userCollection.collectionItem.id
-            from UserCollection userCollection
-            where userCollection.user.id = :userId
-              and userCollection.collectionItem.id in :collectionItemIds
-            """)
-    List<Long> findAcquiredItemIds(
-            @Param("userId") Long userId,
-            @Param("collectionItemIds") List<Long> collectionItemIds
-    );
 }

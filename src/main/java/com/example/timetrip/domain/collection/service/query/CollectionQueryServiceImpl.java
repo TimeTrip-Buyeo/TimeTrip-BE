@@ -89,8 +89,13 @@ public class CollectionQueryServiceImpl implements CollectionQueryService {
 
         List<Story> stories = findStories(spotId, storyType);
 
+        Map<Long, List<CollectionItem>> itemsByStoryId = findItemsByStoryId(stories);
+        Map<Long, LocalDateTime> acquiredAtByItemId = findAcquiredAtByItemId(
+                user.getId(), itemsByStoryId.values().stream().flatMap(List::stream).toList()
+        );
+
         List<CollectionResponseDTO.StoryTopicResponse> topics = stories.stream()
-                .map(story -> toStoryTopicResponse(user.getId(), story, language))
+                .map(story -> toStoryTopicResponse(story, itemsByStoryId.getOrDefault(story.getId(), List.of()), acquiredAtByItemId, language))
                 .toList();
 
         return new CollectionResponseDTO.StoryTopicListResponse(topics);
@@ -116,23 +121,35 @@ public class CollectionQueryServiceImpl implements CollectionQueryService {
         return CollectionConverter.toCollectionItemDetailResponse(item, audioFiles, acquiredAt, language);
     }
 
-    private CollectionResponseDTO.StoryTopicResponse toStoryTopicResponse(Long userId, Story story, String language) {
-        List<CollectionItem> items = collectionItemRepository.findAllByStoryIdOrderByIdAsc(story.getId());
-        List<Long> itemIds = items.stream().map(CollectionItem::getId).toList();
+    private CollectionResponseDTO.StoryTopicResponse toStoryTopicResponse(
+            Story story,
+            List<CollectionItem> items,
+            Map<Long, LocalDateTime> acquiredAtByItemId,
+            String language
+    ) {
+        List<CollectionItem> acquiredItems = items.stream()
+                .filter(item -> acquiredAtByItemId.containsKey(item.getId()))
+                .toList();
 
-        List<Long> acquiredItemIds = itemIds.isEmpty()
-                ? List.of()
-                : userCollectionRepository.findAcquiredItemIds(userId, itemIds);
-
-        String thumbnailUrl = items.stream()
-                .filter(item -> acquiredItemIds.contains(item.getId()))
+        String thumbnailUrl = acquiredItems.stream()
                 .map(CollectionItem::getCardImageUrl)
                 .findFirst()
                 .orElse(null);
 
         return CollectionConverter.toStoryTopicResponse(
-                story, items.size(), acquiredItemIds.size(), thumbnailUrl, language
+                story, items.size(), acquiredItems.size(), thumbnailUrl, language
         );
+    }
+
+    private Map<Long, List<CollectionItem>> findItemsByStoryId(List<Story> stories) {
+        List<Long> storyIds = stories.stream().map(Story::getId).toList();
+
+        if (storyIds.isEmpty()) {
+            return Map.of();
+        }
+
+        return collectionItemRepository.findAllByStoryIdInOrderByIdAsc(storyIds).stream()
+                .collect(Collectors.groupingBy(item -> item.getStory().getId()));
     }
 
     private List<Story> findStories(Long spotId, Story.StoryType storyType) {
