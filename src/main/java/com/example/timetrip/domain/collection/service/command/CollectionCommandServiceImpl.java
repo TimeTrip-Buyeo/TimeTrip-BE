@@ -10,6 +10,7 @@ import com.example.timetrip.domain.collection.repository.CollectionItemRepositor
 import com.example.timetrip.domain.collection.repository.UserCollectionRepository;
 import com.example.timetrip.domain.user.entity.User;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,11 +38,16 @@ public class CollectionCommandServiceImpl implements CollectionCommandService {
             throw new CollectionException(CollectionErrorCode.COLLECTION_ITEM_ALREADY_ACQUIRED);
         }
 
-        UserCollection userCollection = userCollectionRepository.save(UserCollection.builder()
-                .user(user)
-                .collectionItem(item)
-                .acquiredAt(LocalDateTime.now())
-                .build());
+        UserCollection userCollection;
+        try {
+            userCollection = userCollectionRepository.save(UserCollection.builder()
+                    .user(user)
+                    .collectionItem(item)
+                    .acquiredAt(LocalDateTime.now())
+                    .build());
+        } catch (DataIntegrityViolationException e) {
+            throw new CollectionException(CollectionErrorCode.COLLECTION_ITEM_ALREADY_ACQUIRED);
+        }
 
         return CollectionConverter.toCollectionItemAcquireResponse(userCollection, user.getLanguage());
     }
