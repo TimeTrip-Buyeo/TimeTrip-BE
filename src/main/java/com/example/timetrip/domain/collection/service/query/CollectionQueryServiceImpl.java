@@ -10,8 +10,14 @@ import com.example.timetrip.domain.collection.exception.CollectionException;
 import com.example.timetrip.domain.collection.repository.CollectionItemRepository;
 import com.example.timetrip.domain.collection.repository.CollectionItemPoseRepository;
 import com.example.timetrip.domain.collection.repository.UserCollectionRepository;
+import com.example.timetrip.domain.spot.exception.SpotErrorCode;
+import com.example.timetrip.domain.spot.exception.SpotException;
+import com.example.timetrip.domain.spot.repository.SpotRepository;
+import com.example.timetrip.domain.story.entity.AudioFile;
+import com.example.timetrip.domain.story.entity.Story;
 import com.example.timetrip.domain.story.exception.StoryErrorCode;
 import com.example.timetrip.domain.story.exception.StoryException;
+import com.example.timetrip.domain.story.repository.AudioFileRepository;
 import com.example.timetrip.domain.story.repository.StoryRepository;
 import com.example.timetrip.domain.user.entity.User;
 import lombok.RequiredArgsConstructor;
@@ -28,9 +34,11 @@ import java.util.stream.Collectors;
 public class CollectionQueryServiceImpl implements CollectionQueryService {
 
     private final StoryRepository storyRepository;
+    private final SpotRepository spotRepository;
     private final CollectionItemRepository collectionItemRepository;
     private final CollectionItemPoseRepository collectionItemPoseRepository;
     private final UserCollectionRepository userCollectionRepository;
+    private final AudioFileRepository audioFileRepository;
 
     @Override
     @Transactional(readOnly = true)
@@ -65,6 +73,96 @@ public class CollectionQueryServiceImpl implements CollectionQueryService {
                 .findAllByCollectionItemIdOrderBySortOrderAscIdAsc(collectionItemId);
 
         return CollectionConverter.toCollectionItemPoseListResponse(collectionItemId, poses, language);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public CollectionResponseDTO.StoryTopicListResponse getStoryTopics(
+            User user,
+            Long spotId,
+            Story.StoryType storyType,
+            String language
+    ) {
+        if (spotId != null && !spotRepository.existsById(spotId)) {
+            throw new SpotException(SpotErrorCode.SPOT_NOT_FOUND);
+        }
+
+        List<Story> stories = findStories(spotId, storyType);
+
+        Map<Long, List<CollectionItem>> itemsByStoryId = findItemsByStoryId(stories);
+        Map<Long, LocalDateTime> acquiredAtByItemId = findAcquiredAtByItemId(
+                user.getId(), itemsByStoryId.values().stream().flatMap(List::stream).toList()
+        );
+
+        List<CollectionResponseDTO.StoryTopicResponse> topics = stories.stream()
+                .map(story -> toStoryTopicResponse(story, itemsByStoryId.getOrDefault(story.getId(), List.of()), acquiredAtByItemId, language))
+                .toList();
+
+        return new CollectionResponseDTO.StoryTopicListResponse(topics);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public CollectionResponseDTO.CollectionItemDetailResponse getCollectionItemDetail(
+            User user,
+            Long collectionItemId,
+            String language
+    ) {
+        CollectionItem item = collectionItemRepository.findById(collectionItemId)
+                .orElseThrow(() -> new CollectionException(CollectionErrorCode.COLLECTION_ITEM_NOT_FOUND));
+
+        LocalDateTime acquiredAt = userCollectionRepository
+                .findFirstByUserIdAndCollectionItemId(user.getId(), collectionItemId)
+                .map(UserCollection::getAcquiredAt)
+                .orElseThrow(() -> new CollectionException(CollectionErrorCode.COLLECTION_ITEM_NOT_ACQUIRED));
+
+        List<AudioFile> audioFiles = audioFileRepository.findAllByStoryIdOrderByLanguageAsc(item.getStory().getId());
+
+        return CollectionConverter.toCollectionItemDetailResponse(item, audioFiles, acquiredAt, language);
+    }
+
+    private CollectionResponseDTO.StoryTopicResponse toStoryTopicResponse(
+            Story story,
+            List<CollectionItem> items,
+            Map<Long, LocalDateTime> acquiredAtByItemId,
+            String language
+    ) {
+        List<CollectionItem> acquiredItems = items.stream()
+                .filter(item -> acquiredAtByItemId.containsKey(item.getId()))
+                .toList();
+
+        String thumbnailUrl = acquiredItems.stream()
+                .map(CollectionItem::getCardImageUrl)
+                .findFirst()
+                .orElse(null);
+
+        return CollectionConverter.toStoryTopicResponse(
+                story, items.size(), acquiredItems.size(), thumbnailUrl, language
+        );
+    }
+
+    private Map<Long, List<CollectionItem>> findItemsByStoryId(List<Story> stories) {
+        List<Long> storyIds = stories.stream().map(Story::getId).toList();
+
+        if (storyIds.isEmpty()) {
+            return Map.of();
+        }
+
+        return collectionItemRepository.findAllByStoryIdInOrderByIdAsc(storyIds).stream()
+                .collect(Collectors.groupingBy(item -> item.getStory().getId()));
+    }
+
+    private List<Story> findStories(Long spotId, Story.StoryType storyType) {
+        if (spotId == null && storyType == null) {
+            return storyRepository.findAllByOrderByIdAsc();
+        }
+        if (spotId == null) {
+            return storyRepository.findAllByStoryTypeOrderByIdAsc(storyType);
+        }
+        if (storyType == null) {
+            return storyRepository.findAllBySpotIdOrderByIdAsc(spotId);
+        }
+        return storyRepository.findAllBySpotIdAndStoryTypeOrderByIdAsc(spotId, storyType);
     }
 
     private List<CollectionItem> findCollectionItems(

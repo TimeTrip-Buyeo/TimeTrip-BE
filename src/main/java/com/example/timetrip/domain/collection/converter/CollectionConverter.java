@@ -3,6 +3,9 @@ package com.example.timetrip.domain.collection.converter;
 import com.example.timetrip.domain.collection.dto.CollectionResponseDTO;
 import com.example.timetrip.domain.collection.entity.CollectionItem;
 import com.example.timetrip.domain.collection.entity.CollectionItemPose;
+import com.example.timetrip.domain.collection.entity.UserCollection;
+import com.example.timetrip.domain.story.entity.AudioFile;
+import com.example.timetrip.domain.story.entity.Story;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -27,6 +30,8 @@ public class CollectionConverter {
             LocalDateTime acquiredAt,
             String language
     ) {
+        boolean isAcquired = acquiredAt != null;
+
         return new CollectionResponseDTO.CollectionItemResponse(
                 item.getId(),
                 item.getStory().getId(),
@@ -34,9 +39,9 @@ public class CollectionConverter {
                 CollectionResponseDTO.resolveName(item, language),
                 item.getType().name().toLowerCase(),
                 item.getIsCharacter(),
-                item.getCardImageUrl(),
+                isAcquired ? item.getCardImageUrl() : null,
                 item.getBeforeImageUrl(),
-                acquiredAt != null,
+                isAcquired,
                 acquiredAt
         );
     }
@@ -78,6 +83,80 @@ public class CollectionConverter {
                 pose.getPoseImageUrl(),
                 pose.getThumbnailUrl(),
                 pose.getSortOrder()
+        );
+    }
+
+    public static CollectionResponseDTO.StoryTopicResponse toStoryTopicResponse(
+            Story story,
+            int totalCollectionCount,
+            int acquiredCollectionCount,
+            String thumbnailUrl,
+            String language
+    ) {
+        int progressRate = totalCollectionCount == 0
+                ? 0
+                : (int) Math.round(acquiredCollectionCount * 100.0 / totalCollectionCount);
+
+        return new CollectionResponseDTO.StoryTopicResponse(
+                story.getId(),
+                story.getSpot().getId(),
+                CollectionResponseDTO.resolveStoryTitle(story, language),
+                thumbnailUrl,
+                totalCollectionCount,
+                acquiredCollectionCount,
+                progressRate
+        );
+    }
+
+    public static CollectionResponseDTO.CollectionItemDetailResponse toCollectionItemDetailResponse(
+            CollectionItem item,
+            List<AudioFile> audioFiles,
+            LocalDateTime acquiredAt,
+            String language
+    ) {
+        // 이 시점엔 서비스 계층에서 이미 획득 여부를 검증했으므로 acquiredAt은 항상 non-null이다.
+        return new CollectionResponseDTO.CollectionItemDetailResponse(
+                item.getId(),
+                item.getStory().getId(),
+                item.getSpot().getId(),
+                CollectionResponseDTO.resolveSpotName(item.getSpot(), language),
+                CollectionResponseDTO.resolveName(item, language),
+                item.getType().name().toLowerCase(),
+                item.getIsCharacter(),
+                item.getCardImageUrl(),
+                item.getDetailImageUrl(),
+                CollectionResponseDTO.resolveDescription(item, language),
+                audioFiles.stream().map(CollectionConverter::toAudioFileResponse).toList(),
+                true,
+                acquiredAt
+        );
+    }
+
+    private static CollectionResponseDTO.AudioFileResponse toAudioFileResponse(AudioFile audioFile) {
+        return new CollectionResponseDTO.AudioFileResponse(
+                audioFile.getLanguage(),
+                audioFile.getFilePath(),
+                audioFile.getDurationSec()
+        );
+    }
+
+    public static CollectionResponseDTO.CollectionItemAcquireResponse toCollectionItemAcquireResponse(
+            UserCollection userCollection,
+            String language
+    ) {
+        CollectionItem item = userCollection.getCollectionItem();
+        String name = CollectionResponseDTO.resolveName(item, language);
+
+        return new CollectionResponseDTO.CollectionItemAcquireResponse(
+                userCollection.getId(),
+                item.getId(),
+                name,
+                item.getType().name().toLowerCase(),
+                item.getIsCharacter(),
+                item.getCardImageUrl(),
+                userCollection.getAcquiredAt(),
+                "도감 획득!",
+                name + " 획득 완료! 도감에서 확인해보세요."
         );
     }
 }

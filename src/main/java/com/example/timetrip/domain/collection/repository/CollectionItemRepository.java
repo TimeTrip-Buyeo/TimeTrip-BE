@@ -18,6 +18,8 @@ public interface CollectionItemRepository extends JpaRepository<CollectionItem, 
     @EntityGraph(attributePaths = {"story", "spot"})
     List<CollectionItem> findAllByStoryIdOrderByIdAsc(Long storyId);
 
+    List<CollectionItem> findAllByStoryIdInOrderByIdAsc(List<Long> storyIds);
+
     @EntityGraph(attributePaths = {"story", "spot"})
     List<CollectionItem> findAllByStoryIdAndTypeOrderByIdAsc(Long storyId, CollectionItem.ItemType type);
 
