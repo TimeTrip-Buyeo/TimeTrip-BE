@@ -4,6 +4,8 @@ import com.example.timetrip.domain.collage.exception.CollageErrorCode;
 import com.example.timetrip.domain.collage.exception.CollageException;
 import com.example.timetrip.domain.collage.exception.SelfieErrorCode;
 import com.example.timetrip.domain.collage.exception.SelfieException;
+import com.example.timetrip.domain.story.exception.TimeslipErrorCode;
+import com.example.timetrip.domain.story.exception.TimeslipException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.io.Resource;
@@ -25,13 +27,16 @@ public class LocalFileStorageService implements FileStorageService {
 
     private final Path selfieUploadDir;
     private final Path collageUploadDir;
+    private final Path timeslipUploadDir;
 
     public LocalFileStorageService(
             @Value("${app.storage.local.selfie-dir:${user.dir}/uploads/selfie}") String selfieUploadDir,
-            @Value("${app.storage.local.collage-dir:${user.dir}/uploads/collage}") String collageUploadDir
+            @Value("${app.storage.local.collage-dir:${user.dir}/uploads/collage}") String collageUploadDir,
+            @Value("${app.storage.local.timeslip-dir:${user.dir}/uploads/timeslip}") String timeslipUploadDir
     ) {
         this.selfieUploadDir = Path.of(selfieUploadDir).toAbsolutePath().normalize();
         this.collageUploadDir = Path.of(collageUploadDir).toAbsolutePath().normalize();
+        this.timeslipUploadDir = Path.of(timeslipUploadDir).toAbsolutePath().normalize();
     }
 
     @Override
@@ -125,13 +130,61 @@ public class LocalFileStorageService implements FileStorageService {
         }
     }
 
+    @Override
+    public String storeTimeslipPhoto(MultipartFile file) {
+        String extension = resolveTimeslipExtension(file.getContentType());
+        String fileName = UUID.randomUUID() + extension;
+
+        try {
+            Files.createDirectories(timeslipUploadDir);
+            Path destination = timeslipUploadDir.resolve(fileName).normalize();
+
+            try (InputStream inputStream = file.getInputStream()) {
+                Files.copy(inputStream, destination, StandardCopyOption.REPLACE_EXISTING);
+            }
+
+            return fileName;
+        } catch (IOException e) {
+            throw new TimeslipException(TimeslipErrorCode.INVALID_TIMESLIP_PHOTO);
+        }
+    }
+
+    @Override
+    public Resource loadTimeslipPhoto(String objectKey) {
+        try {
+            Path filePath = timeslipUploadDir.resolve(objectKey).normalize();
+            if (!filePath.startsWith(timeslipUploadDir)) {
+                throw new TimeslipException(TimeslipErrorCode.TIMESLIP_NOT_FOUND);
+            }
+
+            Resource resource = new UrlResource(filePath.toUri());
+            if (!resource.exists() || !resource.isReadable()) {
+                throw new TimeslipException(TimeslipErrorCode.TIMESLIP_NOT_FOUND);
+            }
+            return resource;
+        } catch (MalformedURLException e) {
+            throw new TimeslipException(TimeslipErrorCode.TIMESLIP_NOT_FOUND);
+        }
+    }
+
+    @Override
+    public void deleteTimeslipPhoto(String objectKey) {
+        try {
+            Path filePath = timeslipUploadDir.resolve(objectKey).normalize();
+            if (filePath.startsWith(timeslipUploadDir)) {
+                Files.deleteIfExists(filePath);
+            }
+        } catch (IOException ignored) {
+        }
+    }
+
+    private String resolveTimeslipExtension(String contentType) {
+        return ImageExtensionResolver.resolve(contentType)
+                .orElseThrow(() -> new TimeslipException(TimeslipErrorCode.INVALID_TIMESLIP_PHOTO));
+    }
+
     private String resolveExtension(String contentType) {
-        if ("image/jpeg".equals(contentType)) {
-            return ".jpg";
-        }
-        if ("image/png".equals(contentType)) {
-            return ".png";
-        }
-        throw new SelfieException(SelfieErrorCode.INVALID_IMAGE_FILE);
+        return ImageExtensionResolver.resolve(contentType)
+                .orElseThrow(() -> new SelfieException(SelfieErrorCode.INVALID_IMAGE_FILE));
     }
 }
