@@ -52,6 +52,14 @@ public class Story {
     @Column(columnDefinition = "TEXT")
     private String contentZh;
 
+    // 타임슬립 AR 카메라 화면에서 촬영 전 실시간으로 보여주는 반투명 오버레이 이미지(과거 건물)
+    @Column(length = 500)
+    private String overlayImageUrl;
+
+    // 타임슬립 AR 카메라 화면의 정렬 안내 문구 (예: "과거 건물을 현재 배경에 맞추세요")
+    @Column(length = 200)
+    private String guideText;
+
     public boolean coversMonth(int month) {
         return storyType == StoryType.NORMAL || (startMonth <= month && month <= endMonth);
     }
