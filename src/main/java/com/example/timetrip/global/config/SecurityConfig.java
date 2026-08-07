@@ -46,7 +46,10 @@ public class SecurityConfig {
                         session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
                 .authorizeHttpRequests(auth -> {
                     auth.requestMatchers(WHITELIST).permitAll();
-                    auth.requestMatchers(HttpMethod.GET, "/api/spots", "/api/spots/*", "/api/spots/*/stories").permitAll();
+                    auth.requestMatchers(HttpMethod.GET,
+                            "/api/spots", "/api/spots/*", "/api/spots/*/stories",
+                            "/api/spots/*/story", "/api/stories/*/audio-guide"
+                    ).permitAll();
                     auth.anyRequest().authenticated();
                 })
                 .exceptionHandling(exception -> exception
