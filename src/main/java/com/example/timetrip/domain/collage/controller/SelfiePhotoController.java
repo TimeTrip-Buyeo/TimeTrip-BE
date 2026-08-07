@@ -8,6 +8,7 @@ import com.example.timetrip.domain.user.annotation.CurrentUser;
 import com.example.timetrip.domain.user.entity.User;
 import com.example.timetrip.global.apiPayload.ApiResponse;
 import com.example.timetrip.global.apiPayload.code.base.SuccessCode;
+import com.example.timetrip.global.storage.ImageMediaTypeResolver;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -66,14 +67,7 @@ public class SelfiePhotoController {
     public ResponseEntity<Resource> getFile(@CurrentUser User user, @PathVariable Long selfiePhotoId) {
         Resource resource = selfiePhotoQueryService.getFile(user, selfiePhotoId);
         return ResponseEntity.ok()
-                .contentType(resolveMediaType(resource.getFilename()))
+                .contentType(ImageMediaTypeResolver.resolve(resource.getFilename()))
                 .body(resource);
-    }
-
-    private MediaType resolveMediaType(String fileName) {
-        if (fileName != null && fileName.toLowerCase().endsWith(".png")) {
-            return MediaType.IMAGE_PNG;
-        }
-        return MediaType.IMAGE_JPEG;
     }
 }
