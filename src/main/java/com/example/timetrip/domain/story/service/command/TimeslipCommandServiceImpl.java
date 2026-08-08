@@ -41,21 +41,20 @@ public class TimeslipCommandServiceImpl implements TimeslipCommandService {
         }
 
         String resultPhotoUrl = fileStorageService.storeTimeslipPhoto(request.photo());
-        TimeslipPhoto timeslipPhoto;
         try {
-            timeslipPhoto = timeslipPhotoRepository.save(TimeslipPhoto.builder()
+            TimeslipPhoto timeslipPhoto = timeslipPhotoRepository.save(TimeslipPhoto.builder()
                     .user(user)
                     .story(story)
                     .overlayImageUrl(story.getOverlayImageUrl())
                     .resultPhotoUrl(resultPhotoUrl)
                     .takenAt(LocalDateTime.now())
                     .build());
+
+            return TimeslipConverter.toTimeslipPhotoSaveResponse(timeslipPhoto, story, user.getLanguage());
         } catch (RuntimeException e) {
             fileStorageService.deleteTimeslipPhoto(resultPhotoUrl);
             throw e;
         }
-
-        return TimeslipConverter.toTimeslipPhotoSaveResponse(timeslipPhoto, story, user.getLanguage());
     }
 
     private void validatePhotoFile(MultipartFile photo) {
