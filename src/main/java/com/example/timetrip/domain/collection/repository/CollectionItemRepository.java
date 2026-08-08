@@ -21,7 +21,7 @@ public interface CollectionItemRepository extends JpaRepository<CollectionItem, 
     List<CollectionItem> findAllByStoryIdInOrderByIdAsc(List<Long> storyIds);
 
     // 스토리 1개당 도감아이템 1개 전제 (타임슬립 AR 카메라 화면용)
-    Optional<CollectionItem> findFirstByStoryId(Long storyId);
+    Optional<CollectionItem> findFirstByStoryIdOrderByIdAsc(Long storyId);
 
     @EntityGraph(attributePaths = {"story", "spot"})
     List<CollectionItem> findAllByStoryIdAndTypeOrderByIdAsc(Long storyId, CollectionItem.ItemType type);

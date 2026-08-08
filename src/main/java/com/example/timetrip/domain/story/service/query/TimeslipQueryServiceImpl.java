@@ -48,7 +48,7 @@ public class TimeslipQueryServiceImpl implements TimeslipQueryService {
         Story story = resolveActiveStory(spotId, resolveMonth(month))
                 .orElseThrow(() -> new TimeslipException(TimeslipErrorCode.TIMESLIP_NOT_FOUND));
 
-        CollectionItem collectionItem = collectionItemRepository.findFirstByStoryId(story.getId())
+        CollectionItem collectionItem = collectionItemRepository.findFirstByStoryIdOrderByIdAsc(story.getId())
                 .orElseThrow(() -> new TimeslipException(TimeslipErrorCode.TIMESLIP_NOT_FOUND));
 
         boolean isAcquired = userCollectionRepository

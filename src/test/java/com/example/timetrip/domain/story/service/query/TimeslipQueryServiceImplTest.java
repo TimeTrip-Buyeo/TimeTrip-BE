@@ -64,7 +64,7 @@ class TimeslipQueryServiceImplTest {
         AudioFile audioFile = audioFile(300L, story, "ko");
 
         when(storyRepository.findAllBySpotIdOrderByIdAsc(10L)).thenReturn(List.of(story));
-        when(collectionItemRepository.findFirstByStoryId(100L)).thenReturn(Optional.of(item));
+        when(collectionItemRepository.findFirstByStoryIdOrderByIdAsc(100L)).thenReturn(Optional.of(item));
         when(userCollectionRepository.findFirstByUserIdAndCollectionItemId(1L, 200L))
                 .thenReturn(Optional.empty());
         when(audioFileRepository.findAllByStoryIdOrderByLanguageAsc(100L)).thenReturn(List.of(audioFile));
@@ -103,7 +103,7 @@ class TimeslipQueryServiceImplTest {
     void getTimeslipOverlay_throwsWhenNoCollectionItemForStory() {
         Story story = story(100L, Story.StoryType.NORMAL, null, null);
         when(storyRepository.findAllBySpotIdOrderByIdAsc(10L)).thenReturn(List.of(story));
-        when(collectionItemRepository.findFirstByStoryId(100L)).thenReturn(Optional.empty());
+        when(collectionItemRepository.findFirstByStoryIdOrderByIdAsc(100L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> timeslipQueryService.getTimeslipOverlay(user, 10L, 8, "ko"))
                 .isInstanceOf(TimeslipException.class)
@@ -117,7 +117,7 @@ class TimeslipQueryServiceImplTest {
         CollectionItem specialItem = collectionItem(300L, special);
 
         when(storyRepository.findAllBySpotIdOrderByIdAsc(10L)).thenReturn(List.of(normal, special));
-        when(collectionItemRepository.findFirstByStoryId(200L)).thenReturn(Optional.of(specialItem));
+        when(collectionItemRepository.findFirstByStoryIdOrderByIdAsc(200L)).thenReturn(Optional.of(specialItem));
         when(userCollectionRepository.findFirstByUserIdAndCollectionItemId(1L, 300L)).thenReturn(Optional.empty());
         when(audioFileRepository.findAllByStoryIdOrderByLanguageAsc(200L)).thenReturn(List.of());
 
