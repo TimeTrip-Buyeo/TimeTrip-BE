@@ -8,7 +8,7 @@ import org.springframework.http.HttpStatus;
 @AllArgsConstructor
 public enum StoryErrorCode implements BaseErrorCode {
 
-    STORY_NOT_FOUND(HttpStatus.NOT_FOUND, "STORY4041", "스토리를 찾을 수 없습니다.");
+    STORY_NOT_FOUND(HttpStatus.NOT_FOUND, "STORY_404", "스토리를 찾을 수 없습니다.");
 
     private final HttpStatus httpStatus;
     private final String code;
