@@ -25,6 +25,10 @@ public enum SuccessCode implements BaseCode {
     COLLAGE_DETAIL_OK(HttpStatus.OK, "COLLAGE2004", "콜라주 상세 조회 성공"),
     COLLAGE_FRAMES_OK(HttpStatus.OK, "COLLAGE2005", "프레임 목록 조회 성공"),
     FRAME_CREATED(HttpStatus.CREATED, "COLLAGE2006", "프레임이 등록되었습니다."),
+    TIMESLIP_OVERLAY_OK(HttpStatus.OK, "TIMESLIP2001", "타임슬립 오버레이 조회 성공"),
+    TIMESLIP_PHOTO_SAVED(HttpStatus.OK, "TIMESLIP2002", "타임슬립 사진이 저장되었습니다."),
+    SPOT_STORY_OK(HttpStatus.OK, "STORY2001", "스팟 스토리 조회 성공"),
+    AUDIO_GUIDE_OK(HttpStatus.OK, "AUDIO2001", "오디오가이드 조회 성공"),
     ;
 
     private final HttpStatus httpStatus;

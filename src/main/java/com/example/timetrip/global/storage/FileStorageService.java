@@ -16,4 +16,10 @@ public interface FileStorageService {
     Resource loadCollagePhoto(String objectKey);
 
     void deleteCollagePhoto(String objectKey);
+
+    String storeTimeslipPhoto(MultipartFile file);
+
+    Resource loadTimeslipPhoto(String objectKey);
+
+    void deleteTimeslipPhoto(String objectKey);
 }
