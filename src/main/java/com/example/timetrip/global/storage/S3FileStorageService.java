@@ -13,6 +13,7 @@ import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import software.amazon.awssdk.core.sync.RequestBody;
+import software.amazon.awssdk.core.sync.ResponseTransformer;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
@@ -21,6 +22,7 @@ import software.amazon.awssdk.services.s3.model.S3Exception;
 
 import java.io.IOException;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 @Service
 @ConditionalOnProperty(name = "app.storage.type", havingValue = "s3", matchIfMissing = true)
@@ -48,8 +50,58 @@ public class S3FileStorageService implements FileStorageService {
 
     @Override
     public String storeSelfiePhoto(MultipartFile file) {
-        String objectKey = selfiePrefix + "/" + UUID.randomUUID() + resolveExtension(file.getContentType());
+        String extension = ImageExtensionResolver.resolveOrThrow(
+                file.getContentType(), () -> new SelfieException(SelfieErrorCode.INVALID_IMAGE_FILE));
+        String objectKey = selfiePrefix + "/" + UUID.randomUUID() + extension;
+        return storeObject(objectKey, file, () -> new SelfieException(SelfieErrorCode.SELFIE_FILE_SAVE_FAILED));
+    }
 
+    @Override
+    public Resource loadSelfiePhoto(String objectKey) {
+        return loadObject(objectKey, () -> new SelfieException(SelfieErrorCode.SELFIE_PHOTO_NOT_FOUND));
+    }
+
+    @Override
+    public void deleteSelfiePhoto(String objectKey) {
+        deleteObject(objectKey);
+    }
+
+    @Override
+    public String storeCollagePhoto(byte[] imageBytes) {
+        String objectKey = collagePrefix + "/" + UUID.randomUUID() + ".png";
+        return storeBytes(objectKey, imageBytes, "image/png",
+                () -> new CollageException(CollageErrorCode.COLLAGE_IMAGE_COMPOSITION_FAILED));
+    }
+
+    @Override
+    public Resource loadCollagePhoto(String objectKey) {
+        return loadObject(objectKey, () -> new CollageException(CollageErrorCode.COLLAGE_NOT_FOUND));
+    }
+
+    @Override
+    public void deleteCollagePhoto(String objectKey) {
+        deleteObject(objectKey);
+    }
+
+    @Override
+    public String storeTimeslipPhoto(MultipartFile file) {
+        String extension = ImageExtensionResolver.resolveOrThrow(
+                file.getContentType(), () -> new TimeslipException(TimeslipErrorCode.INVALID_TIMESLIP_PHOTO));
+        String objectKey = timeslipPrefix + "/" + UUID.randomUUID() + extension;
+        return storeObject(objectKey, file, () -> new TimeslipException(TimeslipErrorCode.INVALID_TIMESLIP_PHOTO));
+    }
+
+    @Override
+    public Resource loadTimeslipPhoto(String objectKey) {
+        return loadObject(objectKey, () -> new TimeslipException(TimeslipErrorCode.TIMESLIP_NOT_FOUND));
+    }
+
+    @Override
+    public void deleteTimeslipPhoto(String objectKey) {
+        deleteObject(objectKey);
+    }
+
+    private String storeObject(String objectKey, MultipartFile file, Supplier<? extends RuntimeException> errorSupplier) {
         try {
             PutObjectRequest request = PutObjectRequest.builder()
                     .bucket(bucket)
@@ -61,68 +113,33 @@ public class S3FileStorageService implements FileStorageService {
             s3Client.putObject(request, RequestBody.fromInputStream(file.getInputStream(), file.getSize()));
             return objectKey;
         } catch (IOException | S3Exception e) {
-            throw new SelfieException(SelfieErrorCode.SELFIE_FILE_SAVE_FAILED);
+            throw errorSupplier.get();
         }
     }
 
-    @Override
-    public Resource loadSelfiePhoto(String objectKey) {
-        try {
-            GetObjectRequest request = GetObjectRequest.builder()
-                    .bucket(bucket)
-                    .key(objectKey)
-                    .build();
-            byte[] bytes = s3Client.getObject(request, software.amazon.awssdk.core.sync.ResponseTransformer.toBytes()).asByteArray();
-            return new ByteArrayResource(bytes) {
-                @Override
-                public String getFilename() {
-                    return objectKey;
-                }
-            };
-        } catch (S3Exception e) {
-            throw new SelfieException(SelfieErrorCode.SELFIE_PHOTO_NOT_FOUND);
-        }
-    }
-
-    @Override
-    public void deleteSelfiePhoto(String objectKey) {
-        try {
-            DeleteObjectRequest request = DeleteObjectRequest.builder()
-                    .bucket(bucket)
-                    .key(objectKey)
-                    .build();
-            s3Client.deleteObject(request);
-        } catch (S3Exception ignored) {
-        }
-    }
-
-    @Override
-    public String storeCollagePhoto(byte[] imageBytes) {
-        String objectKey = collagePrefix + "/" + UUID.randomUUID() + ".png";
-
+    private String storeBytes(String objectKey, byte[] imageBytes, String contentType, Supplier<? extends RuntimeException> errorSupplier) {
         try {
             PutObjectRequest request = PutObjectRequest.builder()
                     .bucket(bucket)
                     .key(objectKey)
-                    .contentType("image/png")
+                    .contentType(contentType)
                     .contentLength((long) imageBytes.length)
                     .build();
 
             s3Client.putObject(request, RequestBody.fromBytes(imageBytes));
             return objectKey;
         } catch (S3Exception e) {
-            throw new CollageException(CollageErrorCode.COLLAGE_IMAGE_COMPOSITION_FAILED);
+            throw errorSupplier.get();
         }
     }
 
-    @Override
-    public Resource loadCollagePhoto(String objectKey) {
+    private Resource loadObject(String objectKey, Supplier<? extends RuntimeException> errorSupplier) {
         try {
             GetObjectRequest request = GetObjectRequest.builder()
                     .bucket(bucket)
                     .key(objectKey)
                     .build();
-            byte[] bytes = s3Client.getObject(request, software.amazon.awssdk.core.sync.ResponseTransformer.toBytes()).asByteArray();
+            byte[] bytes = s3Client.getObject(request, ResponseTransformer.toBytes()).asByteArray();
             return new ByteArrayResource(bytes) {
                 @Override
                 public String getFilename() {
@@ -130,12 +147,11 @@ public class S3FileStorageService implements FileStorageService {
                 }
             };
         } catch (S3Exception e) {
-            throw new CollageException(CollageErrorCode.COLLAGE_NOT_FOUND);
+            throw errorSupplier.get();
         }
     }
 
-    @Override
-    public void deleteCollagePhoto(String objectKey) {
+    private void deleteObject(String objectKey) {
         try {
             DeleteObjectRequest request = DeleteObjectRequest.builder()
                     .bucket(bucket)
@@ -144,66 +160,6 @@ public class S3FileStorageService implements FileStorageService {
             s3Client.deleteObject(request);
         } catch (S3Exception ignored) {
         }
-    }
-
-    @Override
-    public String storeTimeslipPhoto(MultipartFile file) {
-        String objectKey = timeslipPrefix + "/" + UUID.randomUUID() + resolveTimeslipExtension(file.getContentType());
-
-        try {
-            PutObjectRequest request = PutObjectRequest.builder()
-                    .bucket(bucket)
-                    .key(objectKey)
-                    .contentType(file.getContentType())
-                    .contentLength(file.getSize())
-                    .build();
-
-            s3Client.putObject(request, RequestBody.fromInputStream(file.getInputStream(), file.getSize()));
-            return objectKey;
-        } catch (IOException | S3Exception e) {
-            throw new TimeslipException(TimeslipErrorCode.INVALID_TIMESLIP_PHOTO);
-        }
-    }
-
-    @Override
-    public Resource loadTimeslipPhoto(String objectKey) {
-        try {
-            GetObjectRequest request = GetObjectRequest.builder()
-                    .bucket(bucket)
-                    .key(objectKey)
-                    .build();
-            byte[] bytes = s3Client.getObject(request, software.amazon.awssdk.core.sync.ResponseTransformer.toBytes()).asByteArray();
-            return new ByteArrayResource(bytes) {
-                @Override
-                public String getFilename() {
-                    return objectKey;
-                }
-            };
-        } catch (S3Exception e) {
-            throw new TimeslipException(TimeslipErrorCode.TIMESLIP_NOT_FOUND);
-        }
-    }
-
-    @Override
-    public void deleteTimeslipPhoto(String objectKey) {
-        try {
-            DeleteObjectRequest request = DeleteObjectRequest.builder()
-                    .bucket(bucket)
-                    .key(objectKey)
-                    .build();
-            s3Client.deleteObject(request);
-        } catch (S3Exception ignored) {
-        }
-    }
-
-    private String resolveTimeslipExtension(String contentType) {
-        return ImageExtensionResolver.resolve(contentType)
-                .orElseThrow(() -> new TimeslipException(TimeslipErrorCode.INVALID_TIMESLIP_PHOTO));
-    }
-
-    private String resolveExtension(String contentType) {
-        return ImageExtensionResolver.resolve(contentType)
-                .orElseThrow(() -> new SelfieException(SelfieErrorCode.INVALID_IMAGE_FILE));
     }
 
     private String normalizePrefix(String prefix) {

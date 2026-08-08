@@ -20,6 +20,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 @Service
 @ConditionalOnProperty(name = "app.storage.type", havingValue = "local")
@@ -41,103 +42,59 @@ public class LocalFileStorageService implements FileStorageService {
 
     @Override
     public String storeSelfiePhoto(MultipartFile file) {
-        String extension = resolveExtension(file.getContentType());
-        String fileName = UUID.randomUUID() + extension;
-
-        try {
-            Files.createDirectories(selfieUploadDir);
-            Path destination = selfieUploadDir.resolve(fileName).normalize();
-
-            try (InputStream inputStream = file.getInputStream()) {
-                Files.copy(inputStream, destination, StandardCopyOption.REPLACE_EXISTING);
-            }
-
-            return fileName;
-        } catch (IOException e) {
-            throw new SelfieException(SelfieErrorCode.INVALID_IMAGE_FILE);
-        }
+        String extension = ImageExtensionResolver.resolveOrThrow(
+                file.getContentType(), () -> new SelfieException(SelfieErrorCode.INVALID_IMAGE_FILE));
+        return storeFile(selfieUploadDir, file, extension, () -> new SelfieException(SelfieErrorCode.INVALID_IMAGE_FILE));
     }
 
     @Override
     public Resource loadSelfiePhoto(String objectKey) {
-        try {
-            Path filePath = selfieUploadDir.resolve(objectKey).normalize();
-            if (!filePath.startsWith(selfieUploadDir)) {
-                throw new SelfieException(SelfieErrorCode.INVALID_IMAGE_FILE);
-            }
-
-            Resource resource = new UrlResource(filePath.toUri());
-            if (!resource.exists() || !resource.isReadable()) {
-                throw new SelfieException(SelfieErrorCode.INVALID_IMAGE_FILE);
-            }
-            return resource;
-        } catch (MalformedURLException e) {
-            throw new SelfieException(SelfieErrorCode.INVALID_IMAGE_FILE);
-        }
+        return loadFile(selfieUploadDir, objectKey, () -> new SelfieException(SelfieErrorCode.INVALID_IMAGE_FILE));
     }
 
     @Override
     public void deleteSelfiePhoto(String objectKey) {
-        try {
-            Path filePath = selfieUploadDir.resolve(objectKey).normalize();
-            if (filePath.startsWith(selfieUploadDir)) {
-                Files.deleteIfExists(filePath);
-            }
-        } catch (IOException ignored) {
-        }
+        deleteFile(selfieUploadDir, objectKey);
     }
 
     @Override
     public String storeCollagePhoto(byte[] imageBytes) {
-        String fileName = UUID.randomUUID() + ".png";
-
-        try {
-            Files.createDirectories(collageUploadDir);
-            Path destination = collageUploadDir.resolve(fileName).normalize();
-            Files.write(destination, imageBytes);
-            return fileName;
-        } catch (IOException e) {
-            throw new CollageException(CollageErrorCode.COLLAGE_IMAGE_COMPOSITION_FAILED);
-        }
+        return storeBytes(collageUploadDir, imageBytes, ".png",
+                () -> new CollageException(CollageErrorCode.COLLAGE_IMAGE_COMPOSITION_FAILED));
     }
 
     @Override
     public Resource loadCollagePhoto(String objectKey) {
-        try {
-            Path filePath = collageUploadDir.resolve(objectKey).normalize();
-            if (!filePath.startsWith(collageUploadDir)) {
-                throw new CollageException(CollageErrorCode.COLLAGE_NOT_FOUND);
-            }
-
-            Resource resource = new UrlResource(filePath.toUri());
-            if (!resource.exists() || !resource.isReadable()) {
-                throw new CollageException(CollageErrorCode.COLLAGE_NOT_FOUND);
-            }
-            return resource;
-        } catch (MalformedURLException e) {
-            throw new CollageException(CollageErrorCode.COLLAGE_NOT_FOUND);
-        }
+        return loadFile(collageUploadDir, objectKey, () -> new CollageException(CollageErrorCode.COLLAGE_NOT_FOUND));
     }
 
     @Override
     public void deleteCollagePhoto(String objectKey) {
-        try {
-            Path filePath = collageUploadDir.resolve(objectKey).normalize();
-            if (filePath.startsWith(collageUploadDir)) {
-                Files.deleteIfExists(filePath);
-            }
-        } catch (IOException ignored) {
-        }
+        deleteFile(collageUploadDir, objectKey);
     }
 
     @Override
     public String storeTimeslipPhoto(MultipartFile file) {
-        String extension = resolveTimeslipExtension(file.getContentType());
-        String fileName = UUID.randomUUID() + extension;
+        String extension = ImageExtensionResolver.resolveOrThrow(
+                file.getContentType(), () -> new TimeslipException(TimeslipErrorCode.INVALID_TIMESLIP_PHOTO));
+        return storeFile(timeslipUploadDir, file, extension, () -> new TimeslipException(TimeslipErrorCode.INVALID_TIMESLIP_PHOTO));
+    }
 
+    @Override
+    public Resource loadTimeslipPhoto(String objectKey) {
+        return loadFile(timeslipUploadDir, objectKey, () -> new TimeslipException(TimeslipErrorCode.TIMESLIP_NOT_FOUND));
+    }
+
+    @Override
+    public void deleteTimeslipPhoto(String objectKey) {
+        deleteFile(timeslipUploadDir, objectKey);
+    }
+
+    private String storeFile(Path uploadDir, MultipartFile file, String extension, Supplier<? extends RuntimeException> errorSupplier) {
+        String fileName = UUID.randomUUID() + extension;
         try {
-            Files.createDirectories(timeslipUploadDir);
-            Path destination = timeslipUploadDir.resolve(fileName).normalize();
+            Files.createDirectories(uploadDir);
+            Path destination = uploadDir.resolve(fileName).normalize();
 
             try (InputStream inputStream = file.getInputStream()) {
                 Files.copy(inputStream, destination, StandardCopyOption.REPLACE_EXISTING);
@@ -145,46 +102,46 @@ public class LocalFileStorageService implements FileStorageService {
 
             return fileName;
         } catch (IOException e) {
-            throw new TimeslipException(TimeslipErrorCode.INVALID_TIMESLIP_PHOTO);
+            throw errorSupplier.get();
         }
     }
 
-    @Override
-    public Resource loadTimeslipPhoto(String objectKey) {
+    private String storeBytes(Path uploadDir, byte[] imageBytes, String extension, Supplier<? extends RuntimeException> errorSupplier) {
+        String fileName = UUID.randomUUID() + extension;
         try {
-            Path filePath = timeslipUploadDir.resolve(objectKey).normalize();
-            if (!filePath.startsWith(timeslipUploadDir)) {
-                throw new TimeslipException(TimeslipErrorCode.TIMESLIP_NOT_FOUND);
+            Files.createDirectories(uploadDir);
+            Path destination = uploadDir.resolve(fileName).normalize();
+            Files.write(destination, imageBytes);
+            return fileName;
+        } catch (IOException e) {
+            throw errorSupplier.get();
+        }
+    }
+
+    private Resource loadFile(Path uploadDir, String objectKey, Supplier<? extends RuntimeException> errorSupplier) {
+        try {
+            Path filePath = uploadDir.resolve(objectKey).normalize();
+            if (!filePath.startsWith(uploadDir)) {
+                throw errorSupplier.get();
             }
 
             Resource resource = new UrlResource(filePath.toUri());
             if (!resource.exists() || !resource.isReadable()) {
-                throw new TimeslipException(TimeslipErrorCode.TIMESLIP_NOT_FOUND);
+                throw errorSupplier.get();
             }
             return resource;
         } catch (MalformedURLException e) {
-            throw new TimeslipException(TimeslipErrorCode.TIMESLIP_NOT_FOUND);
+            throw errorSupplier.get();
         }
     }
 
-    @Override
-    public void deleteTimeslipPhoto(String objectKey) {
+    private void deleteFile(Path uploadDir, String objectKey) {
         try {
-            Path filePath = timeslipUploadDir.resolve(objectKey).normalize();
-            if (filePath.startsWith(timeslipUploadDir)) {
+            Path filePath = uploadDir.resolve(objectKey).normalize();
+            if (filePath.startsWith(uploadDir)) {
                 Files.deleteIfExists(filePath);
             }
         } catch (IOException ignored) {
         }
-    }
-
-    private String resolveTimeslipExtension(String contentType) {
-        return ImageExtensionResolver.resolve(contentType)
-                .orElseThrow(() -> new TimeslipException(TimeslipErrorCode.INVALID_TIMESLIP_PHOTO));
-    }
-
-    private String resolveExtension(String contentType) {
-        return ImageExtensionResolver.resolve(contentType)
-                .orElseThrow(() -> new SelfieException(SelfieErrorCode.INVALID_IMAGE_FILE));
     }
 }

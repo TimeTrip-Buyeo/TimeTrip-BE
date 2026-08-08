@@ -1,6 +1,7 @@
 package com.example.timetrip.global.storage;
 
 import java.util.Optional;
+import java.util.function.Supplier;
 
 class ImageExtensionResolver {
 
@@ -15,5 +16,9 @@ class ImageExtensionResolver {
             return Optional.of(".png");
         }
         return Optional.empty();
+    }
+
+    static String resolveOrThrow(String contentType, Supplier<? extends RuntimeException> errorSupplier) {
+        return resolve(contentType).orElseThrow(errorSupplier);
     }
 }
