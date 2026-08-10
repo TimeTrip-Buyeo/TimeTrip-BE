@@ -1,10 +1,10 @@
 # Build stage
-FROM gradle:8.5-jdk21 AS build
+FROM eclipse-temurin:21-jdk AS build
 WORKDIR /app
-COPY build.gradle settings.gradle ./
+COPY gradlew build.gradle settings.gradle ./
 COPY gradle gradle
 COPY src src
-RUN gradle bootJar --no-daemon
+RUN chmod +x gradlew && ./gradlew bootJar --no-daemon
 
 # Run stage
 FROM eclipse-temurin:21-jre

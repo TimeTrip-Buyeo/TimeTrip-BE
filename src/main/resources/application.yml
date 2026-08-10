@@ -6,9 +6,9 @@ spring:
       max-file-size: ${MULTIPART_MAX_FILE_SIZE:10MB}
       max-request-size: ${MULTIPART_MAX_REQUEST_SIZE:12MB}
   datasource:
-    url: jdbc:postgresql://localhost:5432/timetrip
-    username: ${DB_USERNAME}        # 본인 DB 계정
-    password: ${DB_PASSWORD}            # 본인 DB 비밀번호
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/timetrip}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}           # 본인 DB 비밀번호
     driver-class-name: org.postgresql.Driver
 
   sql:
@@ -40,8 +40,8 @@ openapi:
 jwt:
   secret: ${JWT_SECRET}    # HS256 서명 키. 최소 32바이트 이상 (openssl rand -base64 32로 생성)
   token:
-    access-expiration-time: ${JWT_ACCESS_EXPIRATION_TIME:1800000}      # 기본 30분(ms)
-    refresh-expiration-time: ${JWT_REFRESH_EXPIRATION_TIME:1209600000} # 기본 14일(ms)
+    access-expiration-time: ${JWT_ACCESS_EXPIRATION_TIME:1800000}
+    refresh-expiration-time: ${JWT_REFRESH_EXPIRATION_TIME:1209600000}
 
 app:
   admin:
