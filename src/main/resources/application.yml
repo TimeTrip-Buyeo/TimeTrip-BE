@@ -46,6 +46,8 @@ jwt:
     refresh-expiration-time: ${JWT_REFRESH_EXPIRATION_TIME:1209600000}
 
 app:
+  dev-login:
+    enabled: ${DEV_LOGIN_ENABLED:false}    # true일 때만 POST /users/dev 활성화 (개발 환경 전용, 운영에서는 미설정 상태를 유지할 것)
   admin:
     frame-key: ${ADMIN_FRAME_KEY:}
   storage:

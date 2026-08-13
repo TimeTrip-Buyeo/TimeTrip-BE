@@ -59,6 +59,6 @@ public class User {
     }
 
     public enum Provider {
-        KAKAO, GOOGLE
+        KAKAO, GOOGLE, DEV
     }
 }

@@ -46,6 +46,7 @@ public class SocialLoginClient {
         String uri = switch (provider) {
             case KAKAO -> KAKAO_USER_INFO_URI;
             case GOOGLE -> GOOGLE_USER_INFO_URI;
+            case DEV -> throw new AuthException(SecurityErrorCode.INVALID_SOCIAL_TOKEN);
         };
 
         Map<String, Object> attributes = requestUserInfo(provider, uri, accessToken);
@@ -57,6 +58,7 @@ public class SocialLoginClient {
         return switch (provider) {
             case KAKAO -> new KakaoOAuth2UserInfo(attributes);
             case GOOGLE -> new GoogleOAuth2UserInfo(attributes);
+            case DEV -> throw new AuthException(SecurityErrorCode.INVALID_SOCIAL_TOKEN);
         };
     }
 
