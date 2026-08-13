@@ -32,6 +32,8 @@ spring:
 oauth2:
   google:
     client-id: ${GOOGLE_CLIENT_ID:dummy-client-id}    # 구글 access token의 aud 검증용 (Android 앱과 동일한 OAuth Client ID)
+  kakao:
+    app-id: ${KAKAO_APP_ID:dummy-app-id}    # 카카오 access token의 app_id 검증용 (카카오 디벨로퍼스 콘솔 > 앱 설정 > 요약 정보 > APP ID, REST API 키와 다름)
 
 openapi:
   tour:

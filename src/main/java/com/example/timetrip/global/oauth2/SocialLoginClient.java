@@ -24,6 +24,7 @@ public class SocialLoginClient {
 
     private static final Duration TIMEOUT = Duration.ofSeconds(5);
     private static final String KAKAO_USER_INFO_URI = "https://kapi.kakao.com/v2/user/me";
+    private static final String KAKAO_TOKEN_INFO_URI = "https://kapi.kakao.com/v1/user/access_token_info";
     private static final String GOOGLE_USER_INFO_URI = "https://www.googleapis.com/oauth2/v3/userinfo";
     private static final String GOOGLE_TOKEN_INFO_URI = "https://oauth2.googleapis.com/tokeninfo";
 
@@ -32,9 +33,14 @@ public class SocialLoginClient {
     @Value("${oauth2.google.client-id}")
     private String googleClientId;
 
+    @Value("${oauth2.kakao.app-id}")
+    private String kakaoAppId;
+
     public OAuth2UserInfo fetchUserInfo(User.Provider provider, String accessToken) {
         if (provider == User.Provider.GOOGLE) {
             verifyGoogleAudience(accessToken);
+        } else if (provider == User.Provider.KAKAO) {
+            verifyKakaoAppId(accessToken);
         }
 
         String uri = switch (provider) {
@@ -66,6 +72,17 @@ public class SocialLoginClient {
 
         if (tokenInfo == null || !googleClientId.equals(tokenInfo.get("aud"))) {
             log.warn("구글 access token의 발급 대상(aud)이 일치하지 않습니다.");
+            throw new AuthException(SecurityErrorCode.INVALID_SOCIAL_TOKEN);
+        }
+    }
+
+    // 카카오 access token이 우리 앱(kakaoAppId) 앞으로 발급된 게 맞는지 확인한다.
+    // 이 검증이 없으면 다른 카카오 앱에서 발급된 토큰도 userinfo 조회를 통과해버린다.
+    private void verifyKakaoAppId(String accessToken) {
+        Map<String, Object> tokenInfo = requestUserInfo(User.Provider.KAKAO, KAKAO_TOKEN_INFO_URI, accessToken);
+
+        if (tokenInfo == null || !kakaoAppId.equals(String.valueOf(tokenInfo.get("app_id")))) {
+            log.warn("카카오 access token의 발급 대상(app_id)이 일치하지 않습니다.");
             throw new AuthException(SecurityErrorCode.INVALID_SOCIAL_TOKEN);
         }
     }
