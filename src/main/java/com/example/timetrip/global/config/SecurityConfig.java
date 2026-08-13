@@ -35,7 +35,8 @@ public class SecurityConfig {
             "/swagger-ui.html",
             "/auth/token/reissue",
             "/users/kakao",
-            "/users/google"
+            "/users/google",
+            "/users/dev"
     };
 
     @Bean

@@ -12,4 +12,9 @@ public class UserRequestDTO {
             String accessToken
     ) {
     }
+
+    public record DevLoginRequest(
+            String email
+    ) {
+    }
 }
