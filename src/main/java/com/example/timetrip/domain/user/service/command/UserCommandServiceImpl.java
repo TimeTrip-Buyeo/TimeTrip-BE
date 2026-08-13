@@ -72,6 +72,13 @@ public class UserCommandServiceImpl implements UserCommandService {
 
         Long userId = jwtProvider.getUserId(refreshToken);
 
+        String storedRefreshToken = refreshTokenRepository.find(userId)
+                .orElseThrow(() -> new AuthException(SecurityErrorCode.REFRESH_TOKEN_NOT_FOUND));
+
+        if (!storedRefreshToken.equals(refreshToken)) {
+            throw new AuthException(SecurityErrorCode.REFRESH_TOKEN_MISMATCH);
+        }
+
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new AuthException(SecurityErrorCode.INVALID_TOKEN));
 
