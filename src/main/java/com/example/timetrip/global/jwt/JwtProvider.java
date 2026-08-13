@@ -4,9 +4,11 @@ import com.example.timetrip.global.auth.LoginUser;
 import com.example.timetrip.global.exception.AuthException;
 import com.example.timetrip.global.exception.SecurityErrorCode;
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jws;
 import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.UnsupportedJwtException;
 import io.jsonwebtoken.security.Keys;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -67,6 +69,24 @@ public class JwtProvider {
         } catch (Exception e) {
             log.error("{}: 토큰이 유효하지 않습니다.", e.getMessage());
             return false;
+        }
+    }
+
+    // 토큰 검증 실패 사유를 구분해서 반환한다 (유효한 토큰이면 null).
+    public SecurityErrorCode resolveErrorCode(String token) {
+        try {
+            Jwts.parser()
+                    .clockSkewSeconds(60)
+                    .verifyWith(secret)
+                    .build()
+                    .parseSignedClaims(token);
+            return null;
+        } catch (ExpiredJwtException e) {
+            return SecurityErrorCode.EXPIRED_TOKEN;
+        } catch (UnsupportedJwtException e) {
+            return SecurityErrorCode.UNSUPPORTED_TOKEN;
+        } catch (JwtException | IllegalArgumentException e) {
+            return SecurityErrorCode.INVALID_TOKEN;
         }
     }
 

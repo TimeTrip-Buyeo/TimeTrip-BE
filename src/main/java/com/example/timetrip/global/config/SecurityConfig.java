@@ -1,5 +1,7 @@
 package com.example.timetrip.global.config;
 
+import com.example.timetrip.global.apiPayload.code.ErrorReasonDTO;
+import com.example.timetrip.global.exception.SecurityErrorCode;
 import com.example.timetrip.global.jwt.BlacklistTokenRepository;
 import com.example.timetrip.global.jwt.JwtAuthenticationFilter;
 import com.example.timetrip.global.jwt.JwtProvider;
@@ -63,12 +65,18 @@ public class SecurityConfig {
 
     private AuthenticationEntryPoint unauthorizedEntryPoint() {
         return (request, response, authException) -> {
-            response.setStatus(401);
+            SecurityErrorCode errorCode = (SecurityErrorCode) request.getAttribute(JwtAuthenticationFilter.AUTH_ERROR_ATTRIBUTE);
+            if (errorCode == null) {
+                errorCode = SecurityErrorCode.UNAUTHORIZED;
+            }
+            ErrorReasonDTO reason = errorCode.getReasonHttpStatus();
+
+            response.setStatus(reason.getHttpStatus().value());
             response.setContentType(MediaType.APPLICATION_JSON_VALUE + ";charset=UTF-8");
             java.util.Map<String, Object> bodyMap = new java.util.LinkedHashMap<>();
             bodyMap.put("isSuccess", false);
-            bodyMap.put("code", "SEC401_0");
-            bodyMap.put("message", "인증 자격 증명이 제공되지 않았거나 유효하지 않습니다.");
+            bodyMap.put("code", reason.getCode());
+            bodyMap.put("message", reason.getMessage());
             bodyMap.put("result", null);
             String body = new ObjectMapper().writeValueAsString(bodyMap);
             response.getWriter().write(body);
