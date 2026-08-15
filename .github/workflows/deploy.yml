@@ -63,6 +63,25 @@ jobs:
           source: "docker-compose.prod.yml,Caddyfile"
           target: "/home/ubuntu/timetrip"
 
+      - name: Write production env on EC2
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USERNAME }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script: |
+            cd /home/ubuntu/timetrip
+            cat > .env << 'EOF'
+            ${{ secrets.ENV_PROD }}
+            EOF
+            chmod 600 .env
+            for name in SPRING_DATASOURCE_URL DB_USERNAME DB_PASSWORD JWT_SECRET TOUR_API_SERVICE_KEY GOOGLE_CLIENT_ID ADMIN_API_KEY ADMIN_FRAME_KEY AWS_S3_BUCKET DOMAIN ACME_EMAIL; do
+              if ! grep -q "^${name}=.\+" .env; then
+                echo "Missing required env: ${name}"
+                exit 1
+              fi
+            done
+
       - name: Deploy on EC2
         uses: appleboy/ssh-action@v1.0.3
         with:
@@ -71,7 +90,6 @@ jobs:
           key: ${{ secrets.EC2_SSH_KEY }}
           script: |
             cd /home/ubuntu/timetrip
-            test -f .env || (echo "Missing /home/ubuntu/timetrip/.env" && exit 1)
             echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
             docker compose -f docker-compose.prod.yml pull
             docker compose -f docker-compose.prod.yml up -d --remove-orphans
