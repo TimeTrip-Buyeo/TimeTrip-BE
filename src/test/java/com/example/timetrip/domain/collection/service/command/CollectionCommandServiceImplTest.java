@@ -2,6 +2,7 @@ package com.example.timetrip.domain.collection.service.command;
 
 import com.example.timetrip.domain.collection.dto.CollectionResponseDTO;
 import com.example.timetrip.domain.collection.entity.CollectionItem;
+import com.example.timetrip.domain.collection.entity.UserCollection;
 import com.example.timetrip.domain.collection.exception.CollectionErrorCode;
 import com.example.timetrip.domain.collection.exception.CollectionException;
 import com.example.timetrip.domain.collection.repository.CollectionItemRepository;
@@ -19,9 +20,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class CollectionCommandServiceImplTest {
@@ -48,16 +47,21 @@ class CollectionCommandServiceImplTest {
     }
 
     @Test
-    void acquireItem_throwsWhenItemIsCharacter() {
-        CollectionItem item = collectionItem(10L, true);
+    void acquireItem_succeedsWhenItemIsCharacter() {
+        CollectionItem item = collectionItem(10L, true); // isCharacter = true
         when(collectionItemRepository.findById(10L)).thenReturn(Optional.of(item));
+        when(userCollectionRepository.findFirstByUserIdAndCollectionItemId(user.getId(), 10L))
+                .thenReturn(Optional.empty());
+        when(userCollectionRepository.save(any(UserCollection.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
 
-        assertThatThrownBy(() -> collectionCommandService.acquireItem(user, 10L))
-                .isInstanceOf(CollectionException.class)
-                .hasFieldOrPropertyWithValue("baseErrorCode", CollectionErrorCode.COLLECTION_ITEM_NOT_ACQUIRABLE);
+        CollectionResponseDTO.CollectionItemAcquireResponse response =
+                collectionCommandService.acquireItem(user, 10L);
 
-        verify(userCollectionRepository, never()).save(any());
+        assertThat(response).isNotNull();
+        verify(userCollectionRepository, times(1)).save(any(UserCollection.class));
     }
+
 
     @Test
     void acquireItem_throwsWhenAlreadyAcquired() {

@@ -14,8 +14,7 @@ public enum CollectionErrorCode implements BaseErrorCode {
     INVALID_COLLECTION_LANGUAGE(HttpStatus.BAD_REQUEST, "COLLECTION4002", "응답 언어가 유효하지 않습니다."),
     INVALID_STORY_TYPE(HttpStatus.BAD_REQUEST, "COLLECTION4003", "스토리 타입이 유효하지 않습니다."),
     COLLECTION_ITEM_NOT_ACQUIRED(HttpStatus.FORBIDDEN, "COLLECTION4031", "아직 획득하지 않은 컬렉션 아이템입니다."),
-    COLLECTION_ITEM_ALREADY_ACQUIRED(HttpStatus.CONFLICT, "COLLECTION4091", "이미 획득한 컬렉션 아이템입니다."),
-    COLLECTION_ITEM_NOT_ACQUIRABLE(HttpStatus.CONFLICT, "COLLECTION4092", "인물(character) 아이템은 셀카 촬영을 통해서만 획득할 수 있습니다.");
+    COLLECTION_ITEM_ALREADY_ACQUIRED(HttpStatus.CONFLICT, "COLLECTION4091", "이미 획득한 컬렉션 아이템입니다.");
 
     private final HttpStatus httpStatus;
     private final String code;
