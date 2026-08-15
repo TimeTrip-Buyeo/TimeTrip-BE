@@ -1,5 +1,6 @@
 package com.example.timetrip.domain.story.service.query;
 
+import com.example.timetrip.global.openapi.OpenApiJsonSupport;
 import com.example.timetrip.global.openapi.OpenApiWebClient;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -56,19 +57,11 @@ public class OdiiAudioGuideQueryServiceImpl implements OdiiAudioGuideQueryServic
             return List.of();
         }
 
-        JsonNode root;
-        try {
-            root = objectMapper.readTree(body);
-        } catch (Exception e) {
-            throw new IllegalStateException("관광공사 Odii Open API 응답 파싱에 실패했습니다.", e);
-        }
+        JsonNode root = OpenApiJsonSupport.parseJson(objectMapper, body, "관광공사 Odii Open API 응답 파싱에 실패했습니다.");
 
-        JsonNode itemNode = root.path("response").path("body").path("items").path("item");
         List<OdiiAudioGuideCandidate> candidates = new ArrayList<>();
-        if (itemNode.isArray()) {
-            itemNode.forEach(item -> addIfValid(candidates, item));
-        } else if (itemNode.isObject()) {
-            addIfValid(candidates, itemNode);
+        for (JsonNode item : OpenApiJsonSupport.extractItems(root)) {
+            addIfValid(candidates, item);
         }
         return candidates;
     }
@@ -102,6 +95,10 @@ public class OdiiAudioGuideQueryServiceImpl implements OdiiAudioGuideQueryServic
         return null;
     }
 
+    // 후보 필드명 중 하나라도 파싱 가능한 값을 주면 그 값을 쓴다.
+    // 앞선 필드명이 텍스트인데 숫자로 파싱이 안 되더라도, 그 필드만 건너뛰고
+    // 나머지 필드명을 계속 확인해야 한다(여기서 바로 null을 반환하면 뒤에 있는
+    // 유효한 필드 값을 놓치게 된다).
     private Integer firstInteger(JsonNode item, String... fieldNames) {
         for (String fieldName : fieldNames) {
             JsonNode value = item.path(fieldName);
@@ -110,15 +107,19 @@ public class OdiiAudioGuideQueryServiceImpl implements OdiiAudioGuideQueryServic
             }
             if (value.isTextual() && !isBlank(value.asText())) {
                 try {
-                    return Integer.parseInt(value.asText().replaceAll("[^0-9]", ""));
+                    String digitsOnly = value.asText().replaceAll("[^0-9]", "");
+                    if (!digitsOnly.isEmpty()) {
+                        return Integer.parseInt(digitsOnly);
+                    }
                 } catch (NumberFormatException ignored) {
-                    return null;
+                    // 이 필드명은 숫자로 못 바꾸니 다음 필드명으로 계속 진행한다.
                 }
             }
         }
         return null;
     }
 
+    // firstInteger와 동일한 이유로, 파싱 실패한 필드는 건너뛰고 나머지 필드명을 계속 확인한다.
     private Double firstDouble(JsonNode item, String... fieldNames) {
         for (String fieldName : fieldNames) {
             JsonNode value = item.path(fieldName);
@@ -129,7 +130,7 @@ public class OdiiAudioGuideQueryServiceImpl implements OdiiAudioGuideQueryServic
                 try {
                     return Double.parseDouble(value.asText());
                 } catch (NumberFormatException ignored) {
-                    return null;
+                    // 이 필드명은 숫자로 못 바꾸니 다음 필드명으로 계속 진행한다.
                 }
             }
         }

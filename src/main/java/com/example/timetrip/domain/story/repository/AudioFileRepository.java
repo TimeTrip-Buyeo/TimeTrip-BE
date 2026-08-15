@@ -11,4 +11,6 @@ public interface AudioFileRepository extends JpaRepository<AudioFile, Long> {
     List<AudioFile> findAllByStoryIdOrderByLanguageAsc(Long storyId);
 
     Optional<AudioFile> findFirstByStoryIdAndLanguageIgnoreCase(Long storyId, String language);
+
+    List<AudioFile> findAllByStoryIdInAndLanguageIgnoreCase(List<Long> storyIds, String language);
 }

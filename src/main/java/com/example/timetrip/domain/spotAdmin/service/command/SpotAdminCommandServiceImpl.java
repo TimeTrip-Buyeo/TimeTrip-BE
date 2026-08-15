@@ -8,7 +8,6 @@ import com.example.timetrip.domain.story.entity.AudioFile;
 import com.example.timetrip.domain.story.entity.Story;
 import com.example.timetrip.domain.story.repository.AudioFileRepository;
 import com.example.timetrip.domain.story.repository.StoryRepository;
-import com.example.timetrip.domain.story.service.query.OdiiAudioGuideQueryService;
 import com.example.timetrip.domain.spotAdmin.dto.SpotAdminRequestDTO;
 import com.example.timetrip.domain.spotAdmin.dto.SpotAdminResponseDTO;
 import com.example.timetrip.domain.spotAdmin.service.query.AddressQueryService;
@@ -18,7 +17,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -28,7 +29,7 @@ public class SpotAdminCommandServiceImpl implements SpotAdminCommandService {
     private final AddressQueryService addressQueryService;
     private final StoryRepository storyRepository;
     private final AudioFileRepository audioFileRepository;
-    private final OdiiAudioGuideQueryService odiiAudioGuideQueryService;
+    private final NormalStorySyncItemProcessor normalStorySyncItemProcessor;
 
     @Override
     @Transactional
@@ -75,18 +76,50 @@ public class SpotAdminCommandServiceImpl implements SpotAdminCommandService {
         return SpotConverter.toSpotDetailResponse(spotRepository.save(spot));
     }
 
+    // 이 메서드 자체는 @Transactional이 아니다. 스팟마다 실제 쓰기(Odii 호출 + 저장)는
+    // NormalStorySyncItemProcessor#syncOne이 REQUIRES_NEW로 별도 트랜잭션을 열어 처리하므로,
+    // 스팟 하나가 실패해도 이미 처리된 다른 스팟들의 결과가 롤백되지 않는다.
     @Override
-    @Transactional
     public SpotAdminResponseDTO.NormalStorySyncResponse syncNormalStories(SpotAdminRequestDTO.NormalStorySyncRequest request) {
         SpotAdminRequestDTO.NormalStorySyncRequest resolvedRequest = request == null
                 ? new SpotAdminRequestDTO.NormalStorySyncRequest(null, null, null)
                 : request;
 
-        List<SpotAdminResponseDTO.NormalStorySyncItem> results = new ArrayList<>();
         List<Spot> spots = spotRepository.findAllByOrderByIdAsc();
+        List<Long> spotIds = spots.stream().map(Spot::getId).toList();
 
+        // 스팟마다 개별 쿼리를 날리는 대신, 필요한 기존 NORMAL 스토리/한국어 오디오 파일을
+        // 한 번의 배치 조회로 미리 읽어와 맵으로 들고 있는다.
+        Map<Long, Story> normalStoryBySpotId = spotIds.isEmpty()
+                ? Map.of()
+                : storyRepository
+                        .findAllBySpotIdInAndStoryTypeOrderByIdAsc(spotIds, Story.StoryType.NORMAL)
+                        .stream()
+                        .collect(Collectors.toMap(
+                                story -> story.getSpot().getId(),
+                                Function.identity(),
+                                (first, duplicate) -> first
+                        ));
+
+        List<Long> existingStoryIds = normalStoryBySpotId.values().stream().map(Story::getId).toList();
+        Map<Long, String> koreanAudioUrlByStoryId = existingStoryIds.isEmpty()
+                ? Map.of()
+                : audioFileRepository
+                        .findAllByStoryIdInAndLanguageIgnoreCase(existingStoryIds, "ko")
+                        .stream()
+                        .collect(Collectors.toMap(
+                                audioFile -> audioFile.getStory().getId(),
+                                AudioFile::getFilePath,
+                                (first, duplicate) -> first
+                        ));
+
+        List<SpotAdminResponseDTO.NormalStorySyncItem> results = new ArrayList<>();
         for (Spot spot : spots) {
-            results.add(syncNormalStory(spot, resolvedRequest));
+            Story existing = normalStoryBySpotId.get(spot.getId());
+            boolean hasExistingContent = existing != null && hasText(existing.getContentKo());
+            String existingKoreanAudioUrl = existing == null ? null : koreanAudioUrlByStoryId.get(existing.getId());
+
+            results.add(syncOneSafely(spot, existing, hasExistingContent, existingKoreanAudioUrl, resolvedRequest));
         }
 
         return new SpotAdminResponseDTO.NormalStorySyncResponse(
@@ -95,142 +128,38 @@ public class SpotAdminCommandServiceImpl implements SpotAdminCommandService {
                 countByStatus(results, SpotAdminResponseDTO.SyncStatus.UPDATED),
                 countByStatus(results, SpotAdminResponseDTO.SyncStatus.SKIPPED_EXISTS),
                 countByStatus(results, SpotAdminResponseDTO.SyncStatus.NOT_FOUND),
+                countByStatus(results, SpotAdminResponseDTO.SyncStatus.FAILED),
                 results
         );
     }
 
-    private SpotAdminResponseDTO.NormalStorySyncItem syncNormalStory(
+    private SpotAdminResponseDTO.NormalStorySyncItem syncOneSafely(
             Spot spot,
+            Story existing,
+            boolean hasExistingContent,
+            String existingKoreanAudioUrl,
             SpotAdminRequestDTO.NormalStorySyncRequest request
     ) {
-        Optional<Story> normalStory = storyRepository.findFirstBySpotIdAndStoryTypeOrderByIdAsc(
-                spot.getId(),
-                Story.StoryType.NORMAL
-        );
-
-        if (normalStory.isPresent() && hasText(normalStory.get().getContentKo()) && !request.shouldOverwrite()) {
-            Story story = normalStory.get();
+        try {
+            return normalStorySyncItemProcessor.syncOne(
+                    spot,
+                    existing == null ? null : existing.getId(),
+                    hasExistingContent,
+                    existingKoreanAudioUrl,
+                    request
+            );
+        } catch (Exception e) {
             return new SpotAdminResponseDTO.NormalStorySyncItem(
                     spot.getId(),
                     spot.getNameKo(),
-                    story.getId(),
+                    existing == null ? null : existing.getId(),
                     null,
-                    story.getTitleKo(),
-                    findKoreanAudioUrl(story.getId()).orElse(null),
-                    SpotAdminResponseDTO.SyncStatus.SKIPPED_EXISTS,
-                    "이미 NORMAL 스토리 스크립트가 있어 건너뜁니다."
+                    null,
+                    null,
+                    SpotAdminResponseDTO.SyncStatus.FAILED,
+                    "동기화 중 오류가 발생해 이 스팟은 건너뛰었습니다: " + e.getMessage()
             );
         }
-
-        List<OdiiAudioGuideQueryService.OdiiAudioGuideCandidate> candidates =
-                odiiAudioGuideQueryService.findNearbyKoreanStories(
-                        spot.getLatitude(),
-                        spot.getLongitude(),
-                        request.resolvedRadiusMeters(),
-                        request.resolvedNumOfRows()
-                );
-
-        Optional<OdiiAudioGuideQueryService.OdiiAudioGuideCandidate> candidate = candidates.stream()
-                .filter(this::hasGuideContent)
-                .findFirst();
-
-        if (candidate.isEmpty()) {
-            return new SpotAdminResponseDTO.NormalStorySyncItem(
-                    spot.getId(),
-                    spot.getNameKo(),
-                    normalStory.map(Story::getId).orElse(null),
-                    null,
-                    null,
-                    null,
-                    SpotAdminResponseDTO.SyncStatus.NOT_FOUND,
-                    "관광공사 Odii에서 사용할 수 있는 근처 오디오가이드를 찾지 못했습니다."
-            );
-        }
-
-        OdiiAudioGuideQueryService.OdiiAudioGuideCandidate guide = candidate.get();
-        Story story = normalStory
-                .map(existing -> updateExistingNormalStory(existing, guide, spot))
-                .orElseGet(() -> createNormalStory(spot, guide));
-        upsertKoreanAudioFile(story, guide, request.shouldOverwrite());
-
-        SpotAdminResponseDTO.SyncStatus status = normalStory.isPresent()
-                ? SpotAdminResponseDTO.SyncStatus.UPDATED
-                : SpotAdminResponseDTO.SyncStatus.CREATED;
-
-        return new SpotAdminResponseDTO.NormalStorySyncItem(
-                spot.getId(),
-                spot.getNameKo(),
-                story.getId(),
-                guide.externalStoryId(),
-                story.getTitleKo(),
-                guide.audioUrl(),
-                status,
-                status == SpotAdminResponseDTO.SyncStatus.CREATED
-                        ? "NORMAL 스토리를 생성했습니다."
-                        : "기존 NORMAL 스토리를 갱신했습니다."
-        );
-    }
-
-    private Story createNormalStory(Spot spot, OdiiAudioGuideQueryService.OdiiAudioGuideCandidate guide) {
-        Story story = Story.builder()
-                .spot(spot)
-                .storyType(Story.StoryType.NORMAL)
-                .titleKo(resolveTitle(guide, spot))
-                .contentKo(resolveContent(guide))
-                .guideText("오디오 가이드를 재생해보세요.")
-                .build();
-        return storyRepository.save(story);
-    }
-
-    private Story updateExistingNormalStory(
-            Story story,
-            OdiiAudioGuideQueryService.OdiiAudioGuideCandidate guide,
-            Spot spot
-    ) {
-        story.updateKoreanNormalGuide(resolveTitle(guide, spot), resolveContent(guide));
-        return story;
-    }
-
-    private void upsertKoreanAudioFile(
-            Story story,
-            OdiiAudioGuideQueryService.OdiiAudioGuideCandidate guide,
-            boolean overwrite
-    ) {
-        if (!hasText(guide.audioUrl())) {
-            return;
-        }
-
-        Optional<AudioFile> audioFile = audioFileRepository.findFirstByStoryIdAndLanguageIgnoreCase(story.getId(), "ko");
-        if (audioFile.isPresent()) {
-            if (overwrite) {
-                audioFile.get().updateFile(guide.audioUrl(), guide.durationSec());
-            }
-            return;
-        }
-
-        audioFileRepository.save(AudioFile.builder()
-                .story(story)
-                .filePath(guide.audioUrl())
-                .language("ko")
-                .durationSec(guide.durationSec())
-                .build());
-    }
-
-    private Optional<String> findKoreanAudioUrl(Long storyId) {
-        return audioFileRepository.findFirstByStoryIdAndLanguageIgnoreCase(storyId, "ko")
-                .map(AudioFile::getFilePath);
-    }
-
-    private boolean hasGuideContent(OdiiAudioGuideQueryService.OdiiAudioGuideCandidate guide) {
-        return hasText(guide.title()) || hasText(guide.script()) || hasText(guide.audioUrl());
-    }
-
-    private String resolveTitle(OdiiAudioGuideQueryService.OdiiAudioGuideCandidate guide, Spot spot) {
-        return hasText(guide.title()) ? guide.title() : spot.getNameKo() + " 기본 가이드";
-    }
-
-    private String resolveContent(OdiiAudioGuideQueryService.OdiiAudioGuideCandidate guide) {
-        return hasText(guide.script()) ? guide.script() : "오디오 가이드를 재생해보세요.";
     }
 
     private int countByStatus(
