@@ -2,6 +2,7 @@ package com.example.timetrip.domain.spotAdmin.controller;
 
 import com.example.timetrip.domain.spot.dto.SpotResponseDTO;
 import com.example.timetrip.domain.spotAdmin.dto.SpotAdminRequestDTO;
+import com.example.timetrip.domain.spotAdmin.dto.SpotAdminResponseDTO;
 import com.example.timetrip.domain.spotAdmin.service.SpotAdminAccessValidator;
 import com.example.timetrip.domain.spotAdmin.service.command.SpotAdminCommandService;
 import com.example.timetrip.global.apiPayload.ApiResponse;
@@ -51,5 +52,19 @@ public class SpotAdminController {
     ) {
         spotAdminAccessValidator.validate(adminKey);
         return ApiResponse.of(SuccessCode._CREATED, spotAdminCommandService.registerByContentId(request));
+    }
+
+    @PostMapping("/stories/normal/sync")
+    @Operation(
+            summary = "NORMAL 스토리 동기화",
+            description = "NORMAL 스토리 스크립트가 없는 스팟을 관광공사 Odii 오디오가이드 API로 보강합니다. 관리자 전용 API로, X-Admin-Key 헤더가 서버에 설정된 값과 일치해야 합니다.",
+            security = @SecurityRequirement(name = "bearerAuth")
+    )
+    public ApiResponse<SpotAdminResponseDTO.NormalStorySyncResponse> syncNormalStories(
+            @RequestHeader(value = "X-Admin-Key", required = false) String adminKey,
+            @RequestBody(required = false) SpotAdminRequestDTO.NormalStorySyncRequest request
+    ) {
+        spotAdminAccessValidator.validate(adminKey);
+        return ApiResponse.of(SuccessCode.NORMAL_STORY_SYNC_OK, spotAdminCommandService.syncNormalStories(request));
     }
 }

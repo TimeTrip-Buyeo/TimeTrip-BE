@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface StoryRepository extends JpaRepository<Story, Long> {
 
@@ -24,4 +25,7 @@ public interface StoryRepository extends JpaRepository<Story, Long> {
 
     @EntityGraph(attributePaths = "spot")
     List<Story> findAllBySpotIdAndStoryTypeOrderByIdAsc(Long spotId, Story.StoryType storyType);
+
+    @EntityGraph(attributePaths = "spot")
+    Optional<Story> findFirstBySpotIdAndStoryTypeOrderByIdAsc(Long spotId, Story.StoryType storyType);
 }
