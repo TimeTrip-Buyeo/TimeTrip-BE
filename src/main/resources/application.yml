@@ -49,6 +49,7 @@ app:
   dev-login:
     enabled: ${DEV_LOGIN_ENABLED:false}    # true일 때만 POST /users/dev 활성화 (개발 환경 전용, 운영에서는 미설정 상태를 유지할 것)
   admin:
+    api-key: ${ADMIN_API_KEY:${ADMIN_FRAME_KEY:}}
     frame-key: ${ADMIN_FRAME_KEY:}
   storage:
     type: ${STORAGE_TYPE:s3}
