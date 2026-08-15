@@ -24,11 +24,7 @@ import com.example.timetrip.domain.story.exception.StoryErrorCode;
 import com.example.timetrip.domain.story.exception.StoryException;
 import com.example.timetrip.domain.story.repository.StoryRepository;
 import com.example.timetrip.domain.user.entity.User;
-import com.example.timetrip.domain.user.exception.UserErrorCode;
-import com.example.timetrip.domain.user.exception.UserException;
 import com.example.timetrip.global.storage.FileStorageService;
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.LockModeType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -50,7 +46,6 @@ public class SelfiePhotoCommandServiceImpl implements SelfiePhotoCommandService 
     private final UserCollectionRepository userCollectionRepository;
     private final SelfiePhotoRepository selfiePhotoRepository;
     private final FileStorageService fileStorageService;
-    private final EntityManager entityManager;
 
     @Override
     @Transactional
@@ -69,7 +64,7 @@ public class SelfiePhotoCommandServiceImpl implements SelfiePhotoCommandService 
                 .orElseThrow(() -> new CollectionException(CollectionErrorCode.COLLECTION_ITEM_NOT_FOUND));
         CollectionItemPose collectionItemPose = findCollectionItemPose(request.poseId(), collectionItem.getId());
 
-        UserCollection userCollection = getOrCreateUserCollection(user.getId(), collectionItem);
+        UserCollection userCollection = getAcquiredUserCollection(user.getId(), collectionItem);
 
         String photoUrl = fileStorageService.storeSelfiePhoto(request.photo());
         SelfiePhoto selfiePhoto;
@@ -105,19 +100,12 @@ public class SelfiePhotoCommandServiceImpl implements SelfiePhotoCommandService 
                 .orElseThrow(() -> new CollectionException(CollectionErrorCode.COLLECTION_ITEM_POSE_NOT_FOUND));
     }
 
-    private UserCollection getOrCreateUserCollection(Long userId, CollectionItem collectionItem) {
-        User lockedUser = entityManager.find(User.class, userId, LockModeType.PESSIMISTIC_WRITE);
-        if (lockedUser == null) {
-            throw new UserException(UserErrorCode.USER_NOT_FOUND);
-        }
-
+    private UserCollection getAcquiredUserCollection(Long userId, CollectionItem collectionItem) {
+        // 셀카는 획득 수단이 아니라 "이미 획득한 아이템만 촬영 가능"한 자격 조건일 뿐이다.
+        // 획득 처리는 오디오가이드 완청 후 CollectionCommandService.acquireItem에서만 이루어진다.
         return userCollectionRepository
                 .findFirstByUserIdAndCollectionItemId(userId, collectionItem.getId())
-                .orElseGet(() -> userCollectionRepository.save(UserCollection.builder()
-                        .user(lockedUser)
-                        .collectionItem(collectionItem)
-                        .acquiredAt(LocalDateTime.now())
-                        .build()));
+                .orElseThrow(() -> new CollectionException(CollectionErrorCode.COLLECTION_ITEM_NOT_ACQUIRED));
     }
 
     private void validateImageFile(MultipartFile photo) {

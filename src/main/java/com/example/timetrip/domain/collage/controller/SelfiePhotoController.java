@@ -37,7 +37,7 @@ public class SelfiePhotoController {
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(
             summary = "셀카 사진 저장",
-            description = "AR 카메라에서 촬영한 셀카 사진을 저장하고 선택한 컬렉션 아이템을 획득 처리합니다.",
+            description = "AR 카메라에서 촬영한 셀카 사진을 저장합니다. 선택한 컬렉션 아이템은 이미 획득된 상태여야 하며(오디오가이드 완청 후 획득 처리), 아직 획득하지 않은 아이템이면 실패합니다.",
             security = @SecurityRequirement(name = "bearerAuth")
     )
     public ApiResponse<SelfiePhotoResponseDTO.SelfiePhotoSaveResponse> save(
