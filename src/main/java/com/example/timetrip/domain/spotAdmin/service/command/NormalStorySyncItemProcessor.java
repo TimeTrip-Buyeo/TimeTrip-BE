@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Comparator;
 import java.util.Optional;
 
 /**
@@ -69,7 +70,10 @@ public class NormalStorySyncItemProcessor {
 
         Optional<OdiiAudioGuideQueryService.OdiiAudioGuideCandidate> candidate = candidates.stream()
                 .filter(this::hasGuideContent)
-                .findFirst();
+                .min(Comparator.comparing(
+                        OdiiAudioGuideQueryService.OdiiAudioGuideCandidate::distanceMeters,
+                        Comparator.nullsLast(Double::compareTo)
+                ));
 
         if (candidate.isEmpty()) {
             return new SpotAdminResponseDTO.NormalStorySyncItem(

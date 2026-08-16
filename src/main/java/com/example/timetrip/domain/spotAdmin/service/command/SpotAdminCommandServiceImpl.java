@@ -16,14 +16,20 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 public class SpotAdminCommandServiceImpl implements SpotAdminCommandService {
+
+    private static final int NORMAL_STORY_SYNC_MAX_THREADS = 4;
 
     private final SpotRepository spotRepository;
     private final AddressQueryService addressQueryService;
@@ -113,13 +119,26 @@ public class SpotAdminCommandServiceImpl implements SpotAdminCommandService {
                                 (first, duplicate) -> first
                         ));
 
-        List<SpotAdminResponseDTO.NormalStorySyncItem> results = new ArrayList<>();
-        for (Spot spot : spots) {
-            Story existing = normalStoryBySpotId.get(spot.getId());
-            boolean hasExistingContent = existing != null && hasText(existing.getContentKo());
-            String existingKoreanAudioUrl = existing == null ? null : koreanAudioUrlByStoryId.get(existing.getId());
+        ExecutorService executor = Executors.newFixedThreadPool(Math.min(NORMAL_STORY_SYNC_MAX_THREADS, Math.max(1, spots.size())));
+        List<SpotAdminResponseDTO.NormalStorySyncItem> results;
+        try {
+            List<CompletableFuture<SpotAdminResponseDTO.NormalStorySyncItem>> futures = new ArrayList<>();
+            for (Spot spot : spots) {
+                Story existing = normalStoryBySpotId.get(spot.getId());
+                boolean hasExistingContent = existing != null && hasText(existing.getContentKo());
+                String existingKoreanAudioUrl = existing == null ? null : koreanAudioUrlByStoryId.get(existing.getId());
 
-            results.add(syncOneSafely(spot, existing, hasExistingContent, existingKoreanAudioUrl, resolvedRequest));
+                futures.add(CompletableFuture.supplyAsync(
+                        () -> syncOneSafely(spot, existing, hasExistingContent, existingKoreanAudioUrl, resolvedRequest),
+                        executor
+                ));
+            }
+            results = futures.stream()
+                    .map(CompletableFuture::join)
+                    .sorted(Comparator.comparing(SpotAdminResponseDTO.NormalStorySyncItem::spotId))
+                    .toList();
+        } finally {
+            executor.shutdown();
         }
 
         return new SpotAdminResponseDTO.NormalStorySyncResponse(
