@@ -29,11 +29,6 @@ public class CollectionCommandServiceImpl implements CollectionCommandService {
         CollectionItem item = collectionItemRepository.findById(collectionItemId)
                 .orElseThrow(() -> new CollectionException(CollectionErrorCode.COLLECTION_ITEM_NOT_FOUND));
 
-        // CHARACTER는 셀카 촬영 흐름(SelfiePhotoCommandService)에서만 획득 처리한다.
-        if (item.getIsCharacter()) {
-            throw new CollectionException(CollectionErrorCode.COLLECTION_ITEM_NOT_ACQUIRABLE);
-        }
-
         if (userCollectionRepository.findFirstByUserIdAndCollectionItemId(user.getId(), collectionItemId).isPresent()) {
             throw new CollectionException(CollectionErrorCode.COLLECTION_ITEM_ALREADY_ACQUIRED);
         }
