@@ -2,6 +2,7 @@ package com.example.timetrip.domain.spotAdmin.service.query;
 
 import com.example.timetrip.domain.spotAdmin.dto.SpotAdminRequestDTO;
 import com.example.timetrip.domain.spotAdmin.dto.SpotAdminResponseDTO;
+import com.example.timetrip.global.openapi.OpenApiJsonSupport;
 import com.example.timetrip.global.openapi.OpenApiWebClient;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -51,24 +52,11 @@ public class AddressQueryServiceImpl implements AddressQueryService {
             return List.of();
         }
 
-        // WebClient(WebFlux)는 기본 디코더가 Jackson 3(tools.jackson)이라
-        // com.fasterxml.jackson의 JsonNode로 bodyToMono를 직접 받으면 타입 불일치로 500이 난다.
-        // 문자열로 받아서 우리가 쓰는 ObjectMapper로 직접 파싱한다.
-        JsonNode root;
-        try {
-            root = objectMapper.readTree(body);
-        } catch (Exception e) {
-            throw new IllegalStateException("관광공사 Open API 응답 파싱에 실패했습니다.", e);
-        }
-
-        // items is "" when there are no results, and a bare object (not an array) when there is exactly one.
-        JsonNode itemNode = root.path("response").path("body").path("items").path("item");
+        JsonNode root = OpenApiJsonSupport.parseJson(objectMapper, body, "관광공사 Open API 응답 파싱에 실패했습니다.");
 
         List<SpotAdminResponseDTO.AddressSearchResponse> results = new ArrayList<>();
-        if (itemNode.isArray()) {
-            itemNode.forEach(item -> addIfValid(results, item));
-        } else if (itemNode.isObject()) {
-            addIfValid(results, itemNode);
+        for (JsonNode item : OpenApiJsonSupport.extractItems(root)) {
+            addIfValid(results, item);
         }
         return results;
     }
@@ -95,12 +83,7 @@ public class AddressQueryServiceImpl implements AddressQueryService {
             return null;
         }
 
-        JsonNode root;
-        try {
-            root = objectMapper.readTree(body);
-        } catch (Exception e) {
-            throw new IllegalStateException("관광공사 Open API 응답 파싱에 실패했습니다.", e);
-        }
+        JsonNode root = OpenApiJsonSupport.parseJson(objectMapper, body, "관광공사 Open API 응답 파싱에 실패했습니다.");
 
         // items는 존재하지 않는 contentId면 "", 있으면 원소 1개짜리 배열로 내려온다.
         JsonNode item = root.path("response").path("body").path("items").path("item");
@@ -155,20 +138,11 @@ public class AddressQueryServiceImpl implements AddressQueryService {
             return List.of();
         }
 
-        JsonNode root;
-        try {
-            root = objectMapper.readTree(body);
-        } catch (Exception e) {
-            throw new IllegalStateException("관광공사 Open API 응답 파싱에 실패했습니다.", e);
-        }
-
-        JsonNode itemNode = root.path("response").path("body").path("items").path("item");
+        JsonNode root = OpenApiJsonSupport.parseJson(objectMapper, body, "관광공사 Open API 응답 파싱에 실패했습니다.");
 
         List<SpotAdminResponseDTO.NearbyNameCandidate> results = new ArrayList<>();
-        if (itemNode.isArray()) {
-            itemNode.forEach(item -> addNearbyIfValid(results, item));
-        } else if (itemNode.isObject()) {
-            addNearbyIfValid(results, itemNode);
+        for (JsonNode item : OpenApiJsonSupport.extractItems(root)) {
+            addNearbyIfValid(results, item);
         }
         return results;
     }

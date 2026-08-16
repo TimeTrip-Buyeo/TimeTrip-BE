@@ -15,6 +15,7 @@ public class OpenApiWebClientImpl implements OpenApiWebClient {
     private static final String ENGLISH_TOUR_BASE_URL = "https://apis.data.go.kr/B551011/EngService2";
     private static final String JAPANESE_TOUR_BASE_URL = "https://apis.data.go.kr/B551011/JpnService2";
     private static final String CHINESE_TOUR_BASE_URL = "https://apis.data.go.kr/B551011/ChsService2";
+    private static final String ODII_BASE_URL = "https://apis.data.go.kr/B551011/Odii";
 
     @Override
     public WebClient getKoreanTourWebClient() {
@@ -34,6 +35,11 @@ public class OpenApiWebClientImpl implements OpenApiWebClient {
     @Override
     public WebClient getChineseTourWebClient() {
         return getWebClient(CHINESE_TOUR_BASE_URL);
+    }
+
+    @Override
+    public WebClient getOdiiWebClient() {
+        return getWebClient(ODII_BASE_URL);
     }
 
     private WebClient getWebClient(String baseUrl) {
