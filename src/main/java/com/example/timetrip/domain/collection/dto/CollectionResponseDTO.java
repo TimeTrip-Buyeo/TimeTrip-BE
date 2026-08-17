@@ -81,6 +81,7 @@ public class CollectionResponseDTO {
             String cardImageUrl,
             String detailImageUrl,
             String description,
+            String sourceCredit,
             List<AudioFileResponse> audioFiles,
             Boolean isAcquired,
             LocalDateTime acquiredAt

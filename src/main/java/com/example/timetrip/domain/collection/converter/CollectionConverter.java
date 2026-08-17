@@ -126,6 +126,7 @@ public class CollectionConverter {
                 item.getCardImageUrl(),
                 item.getDetailImageUrl(),
                 CollectionResponseDTO.resolveDescription(item, language),
+                item.getSourceCredit(),
                 audioFiles.stream().map(CollectionConverter::toAudioFileResponse).toList(),
                 true,
                 acquiredAt

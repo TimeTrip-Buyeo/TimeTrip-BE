@@ -62,6 +62,9 @@ public class CollectionItem {
     @Column(columnDefinition = "TEXT")
     private String descriptionZh;
 
+    @Column(columnDefinition = "TEXT")
+    private String sourceCredit;
+
     @Column(length = 500)
     private String beforeImageUrl;
 
