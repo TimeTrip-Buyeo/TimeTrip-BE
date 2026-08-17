@@ -16,7 +16,7 @@ public class SpotAdminAccessValidator {
     public SpotAdminAccessValidator(
             @Value("${app.admin.api-key:${app.admin.frame-key:}}") String adminKey
     ) {
-        this.adminKey = adminKey;
+        this.adminKey = adminKey == null ? "" : adminKey;
     }
 
     public void validate(String requestedAdminKey) {

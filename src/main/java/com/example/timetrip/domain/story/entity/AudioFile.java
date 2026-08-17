@@ -26,4 +26,9 @@ public class AudioFile {
     private String language;
 
     private Integer durationSec;
+
+    public void updateFile(String filePath, Integer durationSec) {
+        this.filePath = filePath;
+        this.durationSec = durationSec;
+    }
 }

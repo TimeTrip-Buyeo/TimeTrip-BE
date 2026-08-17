@@ -69,7 +69,7 @@ public class CollectionController {
     @PostMapping("/collections/items/{collectionItemId}/acquire")
     @Operation(
             summary = "도감 아이템 획득 처리",
-            description = "ARTIFACT(유물) 아이템을 획득 처리합니다. CHARACTER는 셀카 촬영을 통해서만 획득됩니다.",
+            description = "오디오 청취 완료시 아이템을 획득 처리합니다.",
             security = @SecurityRequirement(name = "bearerAuth")
     )
     public ApiResponse<CollectionResponseDTO.CollectionItemAcquireResponse> acquireCollectionItem(

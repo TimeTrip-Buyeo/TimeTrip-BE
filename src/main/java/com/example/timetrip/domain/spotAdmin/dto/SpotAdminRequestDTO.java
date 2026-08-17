@@ -24,6 +24,24 @@ public class SpotAdminRequestDTO {
     ) {
     }
 
+    public record NormalStorySyncRequest(
+            Integer radiusMeters,
+            Integer numOfRows,
+            Boolean overwrite
+    ) {
+        public int resolvedRadiusMeters() {
+            return radiusMeters == null ? 500 : radiusMeters;
+        }
+
+        public int resolvedNumOfRows() {
+            return numOfRows == null ? 10 : numOfRows;
+        }
+
+        public boolean shouldOverwrite() {
+            return Boolean.TRUE.equals(overwrite);
+        }
+    }
+
     public enum TourLanguage {
         EN, JP, ZH
     }

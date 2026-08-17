@@ -64,6 +64,14 @@ public class Story {
         return storyType == StoryType.NORMAL || (startMonth <= month && month <= endMonth);
     }
 
+    public void updateKoreanNormalGuide(String titleKo, String contentKo) {
+        this.storyType = StoryType.NORMAL;
+        this.startMonth = null;
+        this.endMonth = null;
+        this.titleKo = titleKo;
+        this.contentKo = contentKo;
+    }
+
     public enum StoryType {
         SPECIAL, NORMAL
     }

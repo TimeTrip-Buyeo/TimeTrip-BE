@@ -11,4 +11,6 @@ public interface OpenApiWebClient {
     WebClient getJapaneseTourWebClient();
 
     WebClient getChineseTourWebClient();
+
+    WebClient getOdiiWebClient();
 }

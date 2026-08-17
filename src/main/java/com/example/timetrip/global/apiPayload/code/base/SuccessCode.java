@@ -29,6 +29,7 @@ public enum SuccessCode implements BaseCode {
     TIMESLIP_PHOTO_SAVED(HttpStatus.OK, "TIMESLIP2002", "타임슬립 사진이 저장되었습니다."),
     SPOT_STORY_OK(HttpStatus.OK, "STORY2001", "스팟 스토리 조회 성공"),
     AUDIO_GUIDE_OK(HttpStatus.OK, "AUDIO2001", "오디오가이드 조회 성공"),
+    NORMAL_STORY_SYNC_OK(HttpStatus.OK, "STORY2002", "NORMAL 스토리 동기화 완료"),
     ;
 
     private final HttpStatus httpStatus;
