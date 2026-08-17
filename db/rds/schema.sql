@@ -128,6 +128,7 @@ CREATE TABLE public.collection_item (
     description_jp text,
     description_ko text,
     description_zh text,
+    source_credit text,
     detail_image_url character varying(500),
     is_character boolean NOT NULL,
     name_en character varying(100),
