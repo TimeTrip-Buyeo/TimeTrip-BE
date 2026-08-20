@@ -7,6 +7,7 @@ import com.example.timetrip.domain.story.dto.TimeslipResponseDTO;
 import com.example.timetrip.domain.story.entity.AudioFile;
 import com.example.timetrip.domain.story.entity.Story;
 import com.example.timetrip.domain.story.entity.TimeslipPhoto;
+import com.example.timetrip.global.util.MediaUrlUtils;
 
 import java.util.List;
 
@@ -23,7 +24,7 @@ public class TimeslipConverter {
         return new TimeslipResponseDTO.TimeslipOverlayResponse(
                 spot.getId(),
                 CollectionResponseDTO.resolveSpotName(spot, language),
-                story.getOverlayImageUrl(),
+                imageUrl(story.getOverlayImageUrl()),
                 story.getGuideText(),
                 story.getId(),
                 CollectionResponseDTO.resolveStoryTitle(story, language),
@@ -40,8 +41,8 @@ public class TimeslipConverter {
         return new TimeslipResponseDTO.CollectionItemSummary(
                 item.getId(),
                 CollectionResponseDTO.resolveName(item, language),
-                item.getCardImageUrl(),
-                item.getBeforeImageUrl(),
+                imageUrl(item.getCardImageUrl()),
+                imageUrl(item.getBeforeImageUrl()),
                 isAcquired
         );
     }
@@ -67,7 +68,7 @@ public class TimeslipConverter {
         return new TimeslipResponseDTO.TimeslipPhotoSaveResponse(
                 timeslipPhoto.getId(),
                 "/api/timeslip-photos/" + timeslipPhoto.getId() + "/file",
-                timeslipPhoto.getOverlayImageUrl(),
+                imageUrl(timeslipPhoto.getOverlayImageUrl()),
                 CollectionResponseDTO.resolveStoryTitle(story, language),
                 timeslipPhoto.getTakenAt()
         );
@@ -115,5 +116,9 @@ public class TimeslipConverter {
             default -> "장소: ";
         };
         return prefix + CollectionResponseDTO.resolveSpotName(spot, language);
+    }
+
+    private static String imageUrl(String url) {
+        return MediaUrlUtils.encodeHttpUrl(url);
     }
 }
