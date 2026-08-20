@@ -7,9 +7,10 @@ import com.example.timetrip.domain.story.dto.TimeslipResponseDTO;
 import com.example.timetrip.domain.story.entity.AudioFile;
 import com.example.timetrip.domain.story.entity.Story;
 import com.example.timetrip.domain.story.entity.TimeslipPhoto;
-import com.example.timetrip.global.util.MediaUrlUtils;
 
 import java.util.List;
+
+import static com.example.timetrip.global.util.MediaUrlUtils.encodeHttpUrl;
 
 public class TimeslipConverter {
 
@@ -24,7 +25,7 @@ public class TimeslipConverter {
         return new TimeslipResponseDTO.TimeslipOverlayResponse(
                 spot.getId(),
                 CollectionResponseDTO.resolveSpotName(spot, language),
-                imageUrl(story.getOverlayImageUrl()),
+                encodeHttpUrl(story.getOverlayImageUrl()),
                 story.getGuideText(),
                 story.getId(),
                 CollectionResponseDTO.resolveStoryTitle(story, language),
@@ -41,8 +42,8 @@ public class TimeslipConverter {
         return new TimeslipResponseDTO.CollectionItemSummary(
                 item.getId(),
                 CollectionResponseDTO.resolveName(item, language),
-                imageUrl(item.getCardImageUrl()),
-                imageUrl(item.getBeforeImageUrl()),
+                encodeHttpUrl(item.getCardImageUrl()),
+                encodeHttpUrl(item.getBeforeImageUrl()),
                 isAcquired
         );
     }
@@ -68,7 +69,7 @@ public class TimeslipConverter {
         return new TimeslipResponseDTO.TimeslipPhotoSaveResponse(
                 timeslipPhoto.getId(),
                 "/api/timeslip-photos/" + timeslipPhoto.getId() + "/file",
-                imageUrl(timeslipPhoto.getOverlayImageUrl()),
+                encodeHttpUrl(timeslipPhoto.getOverlayImageUrl()),
                 CollectionResponseDTO.resolveStoryTitle(story, language),
                 timeslipPhoto.getTakenAt()
         );
@@ -118,7 +119,4 @@ public class TimeslipConverter {
         return prefix + CollectionResponseDTO.resolveSpotName(spot, language);
     }
 
-    private static String imageUrl(String url) {
-        return MediaUrlUtils.encodeHttpUrl(url);
-    }
 }

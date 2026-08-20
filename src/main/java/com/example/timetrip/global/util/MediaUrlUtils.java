@@ -1,8 +1,7 @@
 package com.example.timetrip.global.util;
 
-import java.net.URLDecoder;
-import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import org.springframework.web.util.UriUtils;
 
 public class MediaUrlUtils {
 
@@ -61,12 +60,9 @@ public class MediaUrlUtils {
         }
 
         try {
-            String decoded = URLDecoder.decode(segment, StandardCharsets.UTF_8);
-            return URLEncoder.encode(decoded, StandardCharsets.UTF_8)
-                    .replace("+", "%20");
+            return UriUtils.encodePathSegment(UriUtils.decode(segment, StandardCharsets.UTF_8), StandardCharsets.UTF_8);
         } catch (IllegalArgumentException ignored) {
-            return URLEncoder.encode(segment, StandardCharsets.UTF_8)
-                    .replace("+", "%20");
+            return UriUtils.encodePathSegment(segment, StandardCharsets.UTF_8);
         }
     }
 }

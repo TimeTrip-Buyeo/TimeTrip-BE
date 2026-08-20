@@ -11,6 +11,8 @@ import com.example.timetrip.domain.spot.entity.Spot;
 
 import java.util.List;
 
+import static com.example.timetrip.global.util.MediaUrlUtils.encodeHttpUrl;
+
 public class CollageConverter {
 
     public static CollageResponseDTO.SelfiePhotoOptionListResponse toSelfiePhotoOptionListResponse(
@@ -47,7 +49,7 @@ public class CollageConverter {
                 collage.getId(),
                 toCollageImageUrl(collage),
                 toFrameId(collage),
-                collage.getFrameImageUrl(),
+                encodeHttpUrl(collage.getFrameImageUrl()),
                 collage.getCreatedAt(),
                 true
         );
@@ -81,7 +83,7 @@ public class CollageConverter {
                 collage.getId(),
                 toCollageImageUrl(collage),
                 toFrameId(collage),
-                collage.getFrameImageUrl(),
+                encodeHttpUrl(collage.getFrameImageUrl()),
                 photos,
                 collage.getCreatedAt(),
                 true
@@ -100,7 +102,7 @@ public class CollageConverter {
         return new CollageResponseDTO.FrameResponse(
                 frame.getId(),
                 frame.getName(),
-                frame.getFrameImageUrl()
+                encodeHttpUrl(frame.getFrameImageUrl())
         );
     }
 
