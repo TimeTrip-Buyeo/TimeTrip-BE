@@ -48,6 +48,11 @@ public class LocalFileStorageService implements FileStorageService {
     }
 
     @Override
+    public String createSelfiePhotoUrl(String objectKey, Long selfiePhotoId) {
+        return "/api/selfie-photos/" + selfiePhotoId + "/file";
+    }
+
+    @Override
     public Resource loadSelfiePhoto(String objectKey) {
         return loadFile(selfieUploadDir, objectKey, () -> new SelfieException(SelfieErrorCode.INVALID_IMAGE_FILE));
     }
@@ -61,6 +66,11 @@ public class LocalFileStorageService implements FileStorageService {
     public String storeCollagePhoto(byte[] imageBytes) {
         return storeBytes(collageUploadDir, imageBytes, ".png",
                 () -> new CollageException(CollageErrorCode.COLLAGE_IMAGE_COMPOSITION_FAILED));
+    }
+
+    @Override
+    public String createCollagePhotoUrl(String objectKey, Long collageId) {
+        return "/api/collages/" + collageId + "/file";
     }
 
     @Override
@@ -78,6 +88,11 @@ public class LocalFileStorageService implements FileStorageService {
         String extension = ImageExtensionResolver.resolveOrThrow(
                 file.getContentType(), () -> new TimeslipException(TimeslipErrorCode.INVALID_TIMESLIP_PHOTO));
         return storeFile(timeslipUploadDir, file, extension, () -> new TimeslipException(TimeslipErrorCode.INVALID_TIMESLIP_PHOTO));
+    }
+
+    @Override
+    public String createTimeslipPhotoUrl(String objectKey, Long timeslipPhotoId) {
+        return "/api/timeslip-photos/" + timeslipPhotoId + "/file";
     }
 
     @Override

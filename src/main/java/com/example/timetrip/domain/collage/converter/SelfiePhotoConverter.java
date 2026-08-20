@@ -17,12 +17,13 @@ public class SelfiePhotoConverter {
             Story story,
             CollectionItem collectionItem,
             CollectionItemPose collectionItemPose,
-            String language
+            String language,
+            String photoUrl
     ) {
         String normalizedLanguage = CollectionResponseDTO.normalizeLanguage(language);
         return new SelfiePhotoResponseDTO.SelfiePhotoSaveResponse(
                 selfiePhoto.getId(),
-                "/api/selfie-photos/" + selfiePhoto.getId() + "/file",
+                photoUrl,
                 resolveSpotName(spot, normalizedLanguage),
                 resolveStoryTitle(story, normalizedLanguage),
                 resolveLocationLabel(spot, normalizedLanguage),

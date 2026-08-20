@@ -51,14 +51,14 @@ public class CollageQueryServiceImpl implements CollageQueryService {
             selfiePhotos = selfiePhotoRepository.findAllByUserIdWithAlbumData(user.getId());
         }
 
-        return CollageConverter.toSelfiePhotoOptionListResponse(selfiePhotos, language);
+        return CollageConverter.toSelfiePhotoOptionListResponse(selfiePhotos, language, this::createSelfiePhotoUrl);
     }
 
     @Override
     @Transactional(readOnly = true)
     public CollageResponseDTO.CollageListResponse getCollages(User user) {
         List<Collage> collages = collageRepository.findAllByUserIdOrderByCreatedAtDesc(user.getId());
-        return CollageConverter.toCollageListResponse(collages);
+        return CollageConverter.toCollageListResponse(collages, this::createCollagePhotoUrl);
     }
 
     @Override
@@ -66,7 +66,12 @@ public class CollageQueryServiceImpl implements CollageQueryService {
     public CollageResponseDTO.CollageDetailResponse getCollageDetail(User user, Long collageId) {
         Collage collage = findOwnedCollage(user, collageId);
         List<CollagePhoto> collagePhotos = collagePhotoRepository.findAllByCollageIdOrderBySlotNumberAsc(collageId);
-        return CollageConverter.toCollageDetailResponse(collage, collagePhotos);
+        return CollageConverter.toCollageDetailResponse(
+                collage,
+                collagePhotos,
+                createCollagePhotoUrl(collage),
+                this::createSelfiePhotoUrl
+        );
     }
 
     @Override
@@ -92,5 +97,13 @@ public class CollageQueryServiceImpl implements CollageQueryService {
         }
 
         return collage;
+    }
+
+    private String createSelfiePhotoUrl(SelfiePhoto selfiePhoto) {
+        return fileStorageService.createSelfiePhotoUrl(selfiePhoto.getPhotoUrl(), selfiePhoto.getId());
+    }
+
+    private String createCollagePhotoUrl(Collage collage) {
+        return fileStorageService.createCollagePhotoUrl(collage.getResultImageUrl(), collage.getId());
     }
 }

@@ -87,7 +87,8 @@ public class SelfiePhotoCommandServiceImpl implements SelfiePhotoCommandService 
                 story,
                 collectionItem,
                 collectionItemPose,
-                user.getLanguage()
+                user.getLanguage(),
+                fileStorageService.createSelfiePhotoUrl(selfiePhoto.getPhotoUrl(), selfiePhoto.getId())
         );
     }
 

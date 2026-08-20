@@ -50,7 +50,12 @@ public class TimeslipCommandServiceImpl implements TimeslipCommandService {
                     .takenAt(LocalDateTime.now())
                     .build());
 
-            return TimeslipConverter.toTimeslipPhotoSaveResponse(timeslipPhoto, story, user.getLanguage());
+            return TimeslipConverter.toTimeslipPhotoSaveResponse(
+                    timeslipPhoto,
+                    story,
+                    user.getLanguage(),
+                    fileStorageService.createTimeslipPhotoUrl(timeslipPhoto.getResultPhotoUrl(), timeslipPhoto.getId())
+            );
         } catch (RuntimeException e) {
             fileStorageService.deleteTimeslipPhoto(resultPhotoUrl);
             throw e;

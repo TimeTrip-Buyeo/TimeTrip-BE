@@ -9,6 +9,7 @@ import com.example.timetrip.domain.spot.entity.Spot;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 public class AlbumConverter {
@@ -16,7 +17,8 @@ public class AlbumConverter {
     public static AlbumResponseDTO.AlbumListResponse toAlbumListResponse(
             List<CollectionItem> collectionItems,
             List<SelfiePhoto> selfiePhotos,
-            String language
+            String language,
+            Function<SelfiePhoto, String> photoUrlResolver
     ) {
         Map<Long, List<SelfiePhoto>> selfiePhotosByCollectionItemId = selfiePhotos.stream()
                 .collect(Collectors.groupingBy(selfiePhoto -> selfiePhoto.getUserCollection()
@@ -27,7 +29,8 @@ public class AlbumConverter {
                 .map(collectionItem -> toAlbumResponse(
                         collectionItem,
                         selfiePhotosByCollectionItemId.getOrDefault(collectionItem.getId(), Collections.emptyList()),
-                        language
+                        language,
+                        photoUrlResolver
                 ))
                 .toList();
 
@@ -37,7 +40,8 @@ public class AlbumConverter {
     public static AlbumResponseDTO.AlbumResponse toAlbumResponse(
             CollectionItem collectionItem,
             List<SelfiePhoto> selfiePhotos,
-            String language
+            String language,
+            Function<SelfiePhoto, String> photoUrlResolver
     ) {
         SelfiePhoto latestSelfiePhoto = selfiePhotos.isEmpty() ? null : selfiePhotos.get(0);
 
@@ -45,7 +49,7 @@ public class AlbumConverter {
                 collectionItem.getId(),
                 CollectionResponseDTO.resolveName(collectionItem, language),
                 resolveSpotName(collectionItem.getSpot(), language),
-                latestSelfiePhoto == null ? null : toPhotoUrl(latestSelfiePhoto),
+                latestSelfiePhoto == null ? null : photoUrlResolver.apply(latestSelfiePhoto),
                 (long) selfiePhotos.size(),
                 selfiePhotos.isEmpty()
         );
@@ -54,10 +58,11 @@ public class AlbumConverter {
     public static AlbumResponseDTO.AlbumPhotoListResponse toAlbumPhotoListResponse(
             CollectionItem collectionItem,
             List<SelfiePhoto> selfiePhotos,
-            String language
+            String language,
+            Function<SelfiePhoto, String> photoUrlResolver
     ) {
         List<AlbumResponseDTO.AlbumPhotoResponse> photos = selfiePhotos.stream()
-                .map(AlbumConverter::toAlbumPhotoResponse)
+                .map(selfiePhoto -> toAlbumPhotoResponse(selfiePhoto, photoUrlResolver.apply(selfiePhoto)))
                 .toList();
 
         return new AlbumResponseDTO.AlbumPhotoListResponse(
@@ -67,17 +72,18 @@ public class AlbumConverter {
         );
     }
 
-    public static AlbumResponseDTO.AlbumPhotoResponse toAlbumPhotoResponse(SelfiePhoto selfiePhoto) {
+    public static AlbumResponseDTO.AlbumPhotoResponse toAlbumPhotoResponse(SelfiePhoto selfiePhoto, String photoUrl) {
         return new AlbumResponseDTO.AlbumPhotoResponse(
                 selfiePhoto.getId(),
-                toPhotoUrl(selfiePhoto),
+                photoUrl,
                 selfiePhoto.getTakenAt()
         );
     }
 
     public static AlbumResponseDTO.AlbumPhotoDetailResponse toAlbumPhotoDetailResponse(
             SelfiePhoto selfiePhoto,
-            String language
+            String language,
+            String photoUrl
     ) {
         CollectionItem collectionItem = selfiePhoto.getUserCollection().getCollectionItem();
 
@@ -87,14 +93,10 @@ public class AlbumConverter {
                 collectionItem.getId(),
                 CollectionResponseDTO.resolveName(collectionItem, language),
                 resolveSpotName(collectionItem.getSpot(), language),
-                toPhotoUrl(selfiePhoto),
+                photoUrl,
                 selfiePhoto.getTakenAt(),
                 true
         );
-    }
-
-    public static String toPhotoUrl(SelfiePhoto selfiePhoto) {
-        return "/api/selfie-photos/" + selfiePhoto.getId() + "/file";
     }
 
     private static String resolveSpotName(Spot spot, String language) {

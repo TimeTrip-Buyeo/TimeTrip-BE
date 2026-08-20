@@ -35,10 +35,10 @@ class CollageConverterTest {
                 .build();
 
         CollageResponseDTO.SelfiePhotoOptionResponse response =
-                CollageConverter.toSelfiePhotoOptionResponse(selfiePhoto, "en");
+                CollageConverter.toSelfiePhotoOptionResponse(selfiePhoto, "en", "https://signed.example.com/selfie-4");
 
         assertThat(response.selfiePhotoId()).isEqualTo(4L);
-        assertThat(response.photoUrl()).isEqualTo("/api/selfie-photos/4/file");
+        assertThat(response.photoUrl()).isEqualTo("https://signed.example.com/selfie-4");
         assertThat(response.collectionItemId()).isEqualTo(2L);
         assertThat(response.collectionItemName()).isEqualTo("General Gyebaek");
         assertThat(response.spotId()).isEqualTo(1L);
@@ -62,7 +62,7 @@ class CollageConverterTest {
                 .build();
 
         CollageResponseDTO.SelfiePhotoOptionResponse response =
-                CollageConverter.toSelfiePhotoOptionResponse(selfiePhoto, "en");
+                CollageConverter.toSelfiePhotoOptionResponse(selfiePhoto, "en", "https://signed.example.com/selfie-5");
 
         assertThat(response.collectionItemName()).isEqualTo("계백장군");
         assertThat(response.spotName()).isEqualTo("부여");
@@ -79,10 +79,11 @@ class CollageConverterTest {
                 .createdAt(LocalDateTime.of(2026, 1, 1, 0, 0))
                 .build();
 
-        CollageResponseDTO.CollageCreateResponse response = CollageConverter.toCollageCreateResponse(collage);
+        CollageResponseDTO.CollageCreateResponse response =
+                CollageConverter.toCollageCreateResponse(collage, "https://signed.example.com/collage-10");
 
         assertThat(response.collageId()).isEqualTo(10L);
-        assertThat(response.imageUrl()).isEqualTo("/api/collages/10/file");
+        assertThat(response.imageUrl()).isEqualTo("https://signed.example.com/collage-10");
         assertThat(response.frameId()).isEqualTo(9L);
         assertThat(response.frameImageUrl()).isEqualTo("frame-key.png");
         assertThat(response.shareable()).isTrue();
@@ -96,7 +97,8 @@ class CollageConverterTest {
                 .createdAt(LocalDateTime.now())
                 .build();
 
-        CollageResponseDTO.CollageCreateResponse response = CollageConverter.toCollageCreateResponse(collage);
+        CollageResponseDTO.CollageCreateResponse response =
+                CollageConverter.toCollageCreateResponse(collage, "https://signed.example.com/collage-11");
 
         assertThat(response.frameId()).isNull();
         assertThat(response.frameImageUrl()).isNull();
@@ -115,10 +117,17 @@ class CollageConverterTest {
         CollagePhoto photo2 = CollagePhoto.builder().collage(collage).selfiePhoto(second).slotNumber((byte) 2).build();
 
         CollageResponseDTO.CollageDetailResponse response =
-                CollageConverter.toCollageDetailResponse(collage, List.of(photo1, photo2));
+                CollageConverter.toCollageDetailResponse(
+                        collage,
+                        List.of(photo1, photo2),
+                        "https://signed.example.com/collage-20",
+                        selfiePhoto -> "https://signed.example.com/selfie-" + selfiePhoto.getId()
+                );
 
+        assertThat(response.imageUrl()).isEqualTo("https://signed.example.com/collage-20");
         assertThat(response.photos()).hasSize(2);
         assertThat(response.photos().get(0).selfiePhotoId()).isEqualTo(1L);
+        assertThat(response.photos().get(0).photoUrl()).isEqualTo("https://signed.example.com/selfie-1");
         assertThat(response.photos().get(0).slotNumber()).isEqualTo(1);
         assertThat(response.photos().get(1).selfiePhotoId()).isEqualTo(2L);
         assertThat(response.photos().get(1).slotNumber()).isEqualTo(2);
@@ -130,11 +139,14 @@ class CollageConverterTest {
         Collage collage2 = Collage.builder().id(2L).resultImageUrl("b.png").createdAt(LocalDateTime.now()).build();
 
         CollageResponseDTO.CollageListResponse response =
-                CollageConverter.toCollageListResponse(List.of(collage1, collage2));
+                CollageConverter.toCollageListResponse(
+                        List.of(collage1, collage2),
+                        collage -> "https://signed.example.com/collage-" + collage.getId()
+                );
 
         assertThat(response.collages()).hasSize(2);
         assertThat(response.collages().get(0).collageId()).isEqualTo(1L);
-        assertThat(response.collages().get(0).thumbnailUrl()).isEqualTo("/api/collages/1/file");
+        assertThat(response.collages().get(0).thumbnailUrl()).isEqualTo("https://signed.example.com/collage-1");
         assertThat(response.collages().get(1).collageId()).isEqualTo(2L);
     }
 

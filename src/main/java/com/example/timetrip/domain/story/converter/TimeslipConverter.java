@@ -64,11 +64,12 @@ public class TimeslipConverter {
     public static TimeslipResponseDTO.TimeslipPhotoSaveResponse toTimeslipPhotoSaveResponse(
             TimeslipPhoto timeslipPhoto,
             Story story,
-            String language
+            String language,
+            String photoUrl
     ) {
         return new TimeslipResponseDTO.TimeslipPhotoSaveResponse(
                 timeslipPhoto.getId(),
-                "/api/timeslip-photos/" + timeslipPhoto.getId() + "/file",
+                photoUrl,
                 encodeHttpUrl(timeslipPhoto.getOverlayImageUrl()),
                 CollectionResponseDTO.resolveStoryTitle(story, language),
                 timeslipPhoto.getTakenAt()
