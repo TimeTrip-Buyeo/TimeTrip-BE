@@ -15,7 +15,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class CollectionConverterTest {
 
     @Test
-    void toCollectionItemListResponse_returnsCardImageUrlForLockedItemAndEncodesUrls() {
+    void toCollectionItemListResponse_returnsBeforeImageUrlForLockedItemAndEncodesUrls() {
         CollectionItem item = CollectionItem.builder()
                 .id(1L)
                 .story(story())
@@ -32,8 +32,7 @@ class CollectionConverterTest {
 
         CollectionResponseDTO.CollectionItemResponse itemResponse = response.items().get(0);
         assertThat(itemResponse.isAcquired()).isFalse();
-        assertThat(itemResponse.cardImageUrl())
-                .isEqualTo("https://timetrip-152500409350-ap-northeast-2-an.s3.ap-northeast-2.amazonaws.com/collection/character/%EB%B0%B1%EC%A0%9C%20%EB%B0%B1%EC%84%B11.png");
+        assertThat(itemResponse.cardImageUrl()).isNull();
         assertThat(itemResponse.beforeImageUrl())
                 .isEqualTo("https://timetrip-152500409350-ap-northeast-2-an.s3.ap-northeast-2.amazonaws.com/collection/character/%EB%B0%B1%EC%A0%9C%20%EB%B0%B1%EC%84%B1_%EC%8B%A4%EB%A3%A8%EC%97%A3.png");
     }

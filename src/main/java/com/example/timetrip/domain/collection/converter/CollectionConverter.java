@@ -40,7 +40,7 @@ public class CollectionConverter {
                 CollectionResponseDTO.resolveName(item, language),
                 item.getType().name().toLowerCase(),
                 item.getIsCharacter(),
-                imageUrl(item.getCardImageUrl()),
+                isAcquired ? imageUrl(item.getCardImageUrl()) : null,
                 imageUrl(item.getBeforeImageUrl()),
                 isAcquired,
                 acquiredAt
