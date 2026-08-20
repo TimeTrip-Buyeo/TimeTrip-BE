@@ -11,6 +11,8 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
+import static com.example.timetrip.global.util.MediaUrlUtils.encodeHttpUrl;
+
 public class CollectionConverter {
 
     public static CollectionResponseDTO.CollectionItemListResponse toCollectionItemListResponse(
@@ -39,8 +41,8 @@ public class CollectionConverter {
                 CollectionResponseDTO.resolveName(item, language),
                 item.getType().name().toLowerCase(),
                 item.getIsCharacter(),
-                isAcquired ? item.getCardImageUrl() : null,
-                item.getBeforeImageUrl(),
+                isAcquired ? encodeHttpUrl(item.getCardImageUrl()) : null,
+                encodeHttpUrl(item.getBeforeImageUrl()),
                 isAcquired,
                 acquiredAt
         );
@@ -53,7 +55,7 @@ public class CollectionConverter {
         return new CollectionResponseDTO.AcquiredItemResponse(
                 item.getId(),
                 CollectionResponseDTO.resolveName(item, language),
-                item.getCardImageUrl()
+                encodeHttpUrl(item.getCardImageUrl())
         );
     }
 
@@ -80,8 +82,8 @@ public class CollectionConverter {
         return new CollectionResponseDTO.CollectionItemPoseResponse(
                 pose.getId(),
                 CollectionResponseDTO.resolvePoseName(pose, language),
-                pose.getPoseImageUrl(),
-                pose.getThumbnailUrl(),
+                encodeHttpUrl(pose.getPoseImageUrl()),
+                encodeHttpUrl(pose.getThumbnailUrl()),
                 pose.getSortOrder()
         );
     }
@@ -101,7 +103,7 @@ public class CollectionConverter {
                 story.getId(),
                 story.getSpot().getId(),
                 CollectionResponseDTO.resolveStoryTitle(story, language),
-                thumbnailUrl,
+                encodeHttpUrl(thumbnailUrl),
                 totalCollectionCount,
                 acquiredCollectionCount,
                 progressRate
@@ -123,8 +125,8 @@ public class CollectionConverter {
                 CollectionResponseDTO.resolveName(item, language),
                 item.getType().name().toLowerCase(),
                 item.getIsCharacter(),
-                item.getCardImageUrl(),
-                item.getDetailImageUrl(),
+                encodeHttpUrl(item.getCardImageUrl()),
+                encodeHttpUrl(item.getDetailImageUrl()),
                 CollectionResponseDTO.resolveDescription(item, language),
                 item.getSourceCredit(),
                 audioFiles.stream().map(CollectionConverter::toAudioFileResponse).toList(),
@@ -154,10 +156,11 @@ public class CollectionConverter {
                 name,
                 item.getType().name().toLowerCase(),
                 item.getIsCharacter(),
-                item.getCardImageUrl(),
+                encodeHttpUrl(item.getCardImageUrl()),
                 userCollection.getAcquiredAt(),
                 "도감 획득!",
                 name + " 획득 완료! 도감에서 확인해보세요."
         );
     }
+
 }

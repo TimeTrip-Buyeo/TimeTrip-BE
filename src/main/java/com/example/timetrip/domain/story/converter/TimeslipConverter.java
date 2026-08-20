@@ -10,6 +10,8 @@ import com.example.timetrip.domain.story.entity.TimeslipPhoto;
 
 import java.util.List;
 
+import static com.example.timetrip.global.util.MediaUrlUtils.encodeHttpUrl;
+
 public class TimeslipConverter {
 
     public static TimeslipResponseDTO.TimeslipOverlayResponse toTimeslipOverlayResponse(
@@ -23,7 +25,7 @@ public class TimeslipConverter {
         return new TimeslipResponseDTO.TimeslipOverlayResponse(
                 spot.getId(),
                 CollectionResponseDTO.resolveSpotName(spot, language),
-                story.getOverlayImageUrl(),
+                encodeHttpUrl(story.getOverlayImageUrl()),
                 story.getGuideText(),
                 story.getId(),
                 CollectionResponseDTO.resolveStoryTitle(story, language),
@@ -40,8 +42,8 @@ public class TimeslipConverter {
         return new TimeslipResponseDTO.CollectionItemSummary(
                 item.getId(),
                 CollectionResponseDTO.resolveName(item, language),
-                item.getCardImageUrl(),
-                item.getBeforeImageUrl(),
+                encodeHttpUrl(item.getCardImageUrl()),
+                encodeHttpUrl(item.getBeforeImageUrl()),
                 isAcquired
         );
     }
@@ -67,7 +69,7 @@ public class TimeslipConverter {
         return new TimeslipResponseDTO.TimeslipPhotoSaveResponse(
                 timeslipPhoto.getId(),
                 "/api/timeslip-photos/" + timeslipPhoto.getId() + "/file",
-                timeslipPhoto.getOverlayImageUrl(),
+                encodeHttpUrl(timeslipPhoto.getOverlayImageUrl()),
                 CollectionResponseDTO.resolveStoryTitle(story, language),
                 timeslipPhoto.getTakenAt()
         );
@@ -116,4 +118,5 @@ public class TimeslipConverter {
         };
         return prefix + CollectionResponseDTO.resolveSpotName(spot, language);
     }
+
 }
