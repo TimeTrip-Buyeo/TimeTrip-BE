@@ -20,6 +20,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyList;
@@ -53,15 +54,16 @@ class CollectionQueryServiceImplTest {
     private final Spot spot = Spot.builder().id(100L).build();
 
     @Test
-    void getStoryTopics_batchesItemAndAcquiredLookups_insteadOfPerStoryQueries() {
-        Story story1 = story(1L);
-        Story story2 = story(2L);
-        when(storyRepository.findAllByOrderByIdAsc()).thenReturn(List.of(story1, story2));
+    void getStoryTopics_groupsStoriesByTopicAndHidesTopicsWithoutAcquiredItems() {
+        Story story1 = story(1L, "왕실의례, 사찰 창건");
+        Story story2 = story(2L, "왕실의례, 사찰 창건");
+        Story story3 = story(3L, "백제 문화 전성기");
+        when(storyRepository.findAllByOrderByIdAsc()).thenReturn(List.of(story1, story2, story3));
 
         CollectionItem item1 = collectionItem(11L, story1, "card1.png");
-        CollectionItem item2 = collectionItem(12L, story1, "card2.png");
-        CollectionItem item3 = collectionItem(21L, story2, "card3.png");
-        when(collectionItemRepository.findAllByStoryIdInOrderByIdAsc(List.of(1L, 2L)))
+        CollectionItem item2 = collectionItem(12L, story2, "card2.png");
+        CollectionItem item3 = collectionItem(21L, story3, "card3.png");
+        when(collectionItemRepository.findAllByStoryIdInOrderByIdAsc(List.of(1L, 2L, 3L)))
                 .thenReturn(List.of(item1, item2, item3));
 
         when(userCollectionRepository.findAllByUserIdAndCollectionItemIdIn(1L, List.of(11L, 12L, 21L)))
@@ -70,18 +72,12 @@ class CollectionQueryServiceImplTest {
         CollectionResponseDTO.StoryTopicListResponse response =
                 collectionQueryService.getStoryTopics(user, null, null, "ko");
 
-        assertThat(response.stories()).hasSize(2);
+        assertThat(response.stories()).hasSize(1);
         CollectionResponseDTO.StoryTopicResponse topic1 = response.stories().get(0);
         assertThat(topic1.storyId()).isEqualTo(1L);
         assertThat(topic1.totalCollectionCount()).isEqualTo(2);
         assertThat(topic1.acquiredCollectionCount()).isEqualTo(1);
         assertThat(topic1.thumbnailUrl()).isEqualTo("card1.png");
-
-        CollectionResponseDTO.StoryTopicResponse topic2 = response.stories().get(1);
-        assertThat(topic2.storyId()).isEqualTo(2L);
-        assertThat(topic2.totalCollectionCount()).isEqualTo(1);
-        assertThat(topic2.acquiredCollectionCount()).isEqualTo(0);
-        assertThat(topic2.thumbnailUrl()).isNull();
 
         // N+1 회귀 방지: 스토리 개수와 무관하게 아이템/획득여부 조회는 각각 1번만 호출되어야 한다.
         verify(collectionItemRepository, times(1)).findAllByStoryIdInOrderByIdAsc(anyList());
@@ -94,8 +90,8 @@ class CollectionQueryServiceImplTest {
         // 배치 조회는 storyId가 아닌 id 기준 전역 정렬이라, 같은 스토리의 아이템이 결과 리스트에서
         // 서로 떨어져(인터리빙) 반환될 수 있다. groupingBy 이후에도 스토리별 순서/집계가
         // 올바른지, 그리고 획득 여부가 스토리 경계를 넘어 섞이지 않는지 검증한다.
-        Story story1 = story(1L);
-        Story story2 = story(2L);
+        Story story1 = story(1L, "스토리1");
+        Story story2 = story(2L, "스토리2");
         when(storyRepository.findAllByOrderByIdAsc()).thenReturn(List.of(story1, story2));
 
         CollectionItem itemA = collectionItem(10L, story1, "A.png");
@@ -142,8 +138,36 @@ class CollectionQueryServiceImplTest {
         verify(userCollectionRepository, never()).findAllByUserIdAndCollectionItemIdIn(anyLong(), anyList());
     }
 
-    private Story story(Long id) {
-        return Story.builder().id(id).spot(spot).storyType(Story.StoryType.NORMAL).titleKo("스토리" + id).build();
+    @Test
+    void getCollectionItems_returnsAllItemsInSameTopicGroup() {
+        Story story1 = story(1L, "왕실의례, 사찰 창건");
+        Story story2 = story(2L, "왕실의례, 사찰 창건");
+        Story otherStory = story(3L, "백제 문화 전성기");
+        when(storyRepository.findById(1L)).thenReturn(Optional.of(story1));
+        when(storyRepository.findAllByStoryTypeOrderByIdAsc(Story.StoryType.NORMAL))
+                .thenReturn(List.of(story1, story2, otherStory));
+
+        CollectionItem acquiredItem = collectionItem(11L, story1, "card1.png");
+        CollectionItem lockedItem = collectionItem(12L, story2, "card2.png");
+        when(collectionItemRepository.findAllByStoryIdInOrderByIdAsc(List.of(1L, 2L)))
+                .thenReturn(List.of(acquiredItem, lockedItem));
+        when(userCollectionRepository.findAllByUserIdAndCollectionItemIdIn(1L, List.of(11L, 12L)))
+                .thenReturn(List.of(acquired(acquiredItem)));
+
+        CollectionResponseDTO.CollectionItemListResponse response =
+                collectionQueryService.getCollectionItems(user, 1L, null, null, "ko");
+
+        assertThat(response.items()).hasSize(2);
+        assertThat(response.items())
+                .extracting(CollectionResponseDTO.CollectionItemResponse::collectionItemId)
+                .containsExactly(11L, 12L);
+        assertThat(response.items().get(0).isAcquired()).isTrue();
+        assertThat(response.items().get(1).isAcquired()).isFalse();
+        assertThat(response.items().get(1).beforeImageUrl()).isNotNull();
+    }
+
+    private Story story(Long id, String titleKo) {
+        return Story.builder().id(id).spot(spot).storyType(Story.StoryType.NORMAL).titleKo(titleKo).build();
     }
 
     private CollectionItem collectionItem(Long id, Story story, String cardImageUrl) {
@@ -155,6 +179,7 @@ class CollectionQueryServiceImplTest {
                 .type(CollectionItem.ItemType.ARTIFACT)
                 .isCharacter(false)
                 .cardImageUrl(cardImageUrl)
+                .beforeImageUrl("before" + id + ".png")
                 .build();
     }
 

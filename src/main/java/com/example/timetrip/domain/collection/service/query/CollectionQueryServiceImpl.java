@@ -27,6 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.LinkedHashMap;
 import java.util.stream.Collectors;
 
 @Service
@@ -49,11 +50,15 @@ public class CollectionQueryServiceImpl implements CollectionQueryService {
             CollectionItem.ItemType type,
             String language
     ) {
-        if (!storyRepository.existsById(storyId)) {
-            throw new StoryException(StoryErrorCode.STORY_NOT_FOUND);
-        }
+        Story story = storyRepository.findById(storyId)
+                .orElseThrow(() -> new StoryException(StoryErrorCode.STORY_NOT_FOUND));
 
-        List<CollectionItem> collectionItems = findCollectionItems(storyId, spotId, type);
+        List<Long> topicStoryIds = findStories(spotId, story.getStoryType()).stream()
+                .filter(candidate -> topicKey(candidate).equals(topicKey(story)))
+                .map(Story::getId)
+                .toList();
+
+        List<CollectionItem> collectionItems = findCollectionItems(topicStoryIds, spotId, type);
 
         Map<Long, LocalDateTime> acquiredAtByItemId = findAcquiredAtByItemId(user.getId(), collectionItems);
         return CollectionConverter.toCollectionItemListResponse(collectionItems, acquiredAtByItemId, language);
@@ -95,7 +100,15 @@ public class CollectionQueryServiceImpl implements CollectionQueryService {
         );
 
         List<CollectionResponseDTO.StoryTopicResponse> topics = stories.stream()
-                .map(story -> toStoryTopicResponse(story, itemsByStoryId.getOrDefault(story.getId(), List.of()), acquiredAtByItemId, language))
+                .collect(Collectors.groupingBy(
+                        this::topicKey,
+                        LinkedHashMap::new,
+                        Collectors.toList()
+                ))
+                .values()
+                .stream()
+                .map(topicStories -> toStoryTopicResponse(topicStories, itemsByStoryId, acquiredAtByItemId, language))
+                .filter(topic -> topic.acquiredCollectionCount() > 0)
                 .toList();
 
         return new CollectionResponseDTO.StoryTopicListResponse(topics);
@@ -122,11 +135,16 @@ public class CollectionQueryServiceImpl implements CollectionQueryService {
     }
 
     private CollectionResponseDTO.StoryTopicResponse toStoryTopicResponse(
-            Story story,
-            List<CollectionItem> items,
+            List<Story> stories,
+            Map<Long, List<CollectionItem>> itemsByStoryId,
             Map<Long, LocalDateTime> acquiredAtByItemId,
             String language
     ) {
+        Story representativeStory = stories.get(0);
+        List<CollectionItem> items = stories.stream()
+                .flatMap(story -> itemsByStoryId.getOrDefault(story.getId(), List.of()).stream())
+                .toList();
+
         List<CollectionItem> acquiredItems = items.stream()
                 .filter(item -> acquiredAtByItemId.containsKey(item.getId()))
                 .toList();
@@ -137,7 +155,7 @@ public class CollectionQueryServiceImpl implements CollectionQueryService {
                 .orElse(null);
 
         return CollectionConverter.toStoryTopicResponse(
-                story, items.size(), acquiredItems.size(), thumbnailUrl, language
+                representativeStory, items.size(), acquiredItems.size(), thumbnailUrl, language
         );
     }
 
@@ -166,20 +184,17 @@ public class CollectionQueryServiceImpl implements CollectionQueryService {
     }
 
     private List<CollectionItem> findCollectionItems(
-            Long storyId,
+            List<Long> storyIds,
             Long spotId,
             CollectionItem.ItemType type
     ) {
-        if (spotId == null && type == null) {
-            return collectionItemRepository.findAllByStoryIdOrderByIdAsc(storyId);
+        if (storyIds.isEmpty()) {
+            return List.of();
         }
-        if (spotId == null) {
-            return collectionItemRepository.findAllByStoryIdAndTypeOrderByIdAsc(storyId, type);
-        }
-        if (type == null) {
-            return collectionItemRepository.findAllByStoryIdAndSpotIdOrderByIdAsc(storyId, spotId);
-        }
-        return collectionItemRepository.findAllByStoryIdAndSpotIdAndTypeOrderByIdAsc(storyId, spotId, type);
+        return collectionItemRepository.findAllByStoryIdInOrderByIdAsc(storyIds).stream()
+                .filter(item -> spotId == null || item.getSpot().getId().equals(spotId))
+                .filter(item -> type == null || item.getType() == type)
+                .toList();
     }
 
     private Map<Long, LocalDateTime> findAcquiredAtByItemId(Long userId, List<CollectionItem> collectionItems) {
@@ -197,5 +212,19 @@ public class CollectionQueryServiceImpl implements CollectionQueryService {
                         userCollection -> userCollection.getCollectionItem().getId(),
                         UserCollection::getAcquiredAt
                 ));
+    }
+
+    private TopicKey topicKey(Story story) {
+        String titleKo = story.getTitleKo();
+        if (titleKo == null || titleKo.isBlank()) {
+            titleKo = "story:" + story.getId();
+        }
+        return new TopicKey(story.getStoryType(), titleKo.trim());
+    }
+
+    private record TopicKey(
+            Story.StoryType storyType,
+            String titleKo
+    ) {
     }
 }
