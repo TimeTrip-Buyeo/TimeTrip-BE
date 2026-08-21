@@ -32,6 +32,8 @@ import java.util.function.Supplier;
 @ConditionalOnProperty(name = "app.storage.type", havingValue = "s3", matchIfMissing = true)
 public class S3FileStorageService implements FileStorageService {
 
+    private static final long MAX_PRESIGNED_URL_EXPIRATION_MINUTES = 10_080L;
+
     private final S3Client s3Client;
     private final S3Presigner s3Presigner;
     private final String bucket;
@@ -55,7 +57,9 @@ public class S3FileStorageService implements FileStorageService {
         this.selfiePrefix = normalizePrefix(selfiePrefix);
         this.collagePrefix = normalizePrefix(collagePrefix);
         this.timeslipPrefix = normalizePrefix(timeslipPrefix);
-        this.presignedUrlExpiration = Duration.ofMinutes(Math.max(1L, presignedUrlExpirationMinutes));
+        this.presignedUrlExpiration = Duration.ofMinutes(
+                Math.min(MAX_PRESIGNED_URL_EXPIRATION_MINUTES, Math.max(1L, presignedUrlExpirationMinutes))
+        );
     }
 
     @Override
@@ -68,7 +72,7 @@ public class S3FileStorageService implements FileStorageService {
 
     @Override
     public String createSelfiePhotoUrl(String objectKey, Long selfiePhotoId) {
-        return createPresignedGetUrl(objectKey, () -> new SelfieException(SelfieErrorCode.SELFIE_PHOTO_NOT_FOUND));
+        return createPresignedGetUrl(objectKey, () -> new SelfieException(SelfieErrorCode.SELFIE_PHOTO_URL_CREATE_FAILED));
     }
 
     @Override
@@ -90,7 +94,7 @@ public class S3FileStorageService implements FileStorageService {
 
     @Override
     public String createCollagePhotoUrl(String objectKey, Long collageId) {
-        return createPresignedGetUrl(objectKey, () -> new CollageException(CollageErrorCode.COLLAGE_NOT_FOUND));
+        return createPresignedGetUrl(objectKey, () -> new CollageException(CollageErrorCode.COLLAGE_PHOTO_URL_CREATE_FAILED));
     }
 
     @Override
@@ -113,7 +117,7 @@ public class S3FileStorageService implements FileStorageService {
 
     @Override
     public String createTimeslipPhotoUrl(String objectKey, Long timeslipPhotoId) {
-        return createPresignedGetUrl(objectKey, () -> new TimeslipException(TimeslipErrorCode.TIMESLIP_NOT_FOUND));
+        return createPresignedGetUrl(objectKey, () -> new TimeslipException(TimeslipErrorCode.TIMESLIP_PHOTO_URL_CREATE_FAILED));
     }
 
     @Override
