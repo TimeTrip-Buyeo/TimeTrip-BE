@@ -1,5 +1,6 @@
 package com.example.timetrip.domain.story.entity;
 
+import com.example.timetrip.domain.spot.entity.Spot;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -19,6 +20,10 @@ public class AudioFile {
     @JoinColumn(name = "story_id", nullable = false)
     private Story story;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "spot_id")
+    private Spot spot;
+
     @Column(nullable = false, length = 500)
     private String filePath;
 
@@ -26,6 +31,9 @@ public class AudioFile {
     private String language;
 
     private Integer durationSec;
+
+    @Column(columnDefinition = "TEXT")
+    private String script;
 
     public void updateFile(String filePath, Integer durationSec) {
         this.filePath = filePath;
