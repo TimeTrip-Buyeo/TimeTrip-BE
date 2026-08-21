@@ -56,8 +56,9 @@ public class TimeslipConverter {
                 audioFile.getId(),
                 CollectionResponseDTO.resolveStoryTitle(story, language),
                 audioFile.getLanguage(),
-                audioFile.getFilePath(),
-                audioFile.getDurationSec()
+                encodeHttpUrl(audioFile.getFilePath()),
+                audioFile.getDurationSec(),
+                audioFile.getScript()
         );
     }
 
@@ -77,6 +78,7 @@ public class TimeslipConverter {
     }
 
     public static TimeslipResponseDTO.SpotStoryResponse toSpotStoryResponse(
+            Spot spot,
             Story story,
             int month,
             AudioFile audioFile,
@@ -84,11 +86,11 @@ public class TimeslipConverter {
     ) {
         return new TimeslipResponseDTO.SpotStoryResponse(
                 story.getId(),
-                story.getSpot().getId(),
+                spot.getId(),
                 month,
                 CollectionResponseDTO.resolveStoryTitle(story, language),
                 story.getStoryType().name().toLowerCase(),
-                resolveLocationLabel(story.getSpot(), language),
+                resolveLocationLabel(spot, language),
                 toAudioGuideSummary(audioFile, story, language)
         );
     }
@@ -104,8 +106,9 @@ public class TimeslipConverter {
                 story.getId(),
                 CollectionResponseDTO.resolveStoryTitle(story, language),
                 audioFile.getLanguage(),
-                audioFile.getFilePath(),
+                encodeHttpUrl(audioFile.getFilePath()),
                 audioFile.getDurationSec(),
+                audioFile.getScript(),
                 availableLanguages
         );
     }

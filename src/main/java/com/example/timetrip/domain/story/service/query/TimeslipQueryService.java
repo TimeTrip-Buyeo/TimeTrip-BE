@@ -10,7 +10,7 @@ public interface TimeslipQueryService {
 
     TimeslipResponseDTO.SpotStoryResponse getSpotStory(Long spotId, Integer month, String language);
 
-    TimeslipResponseDTO.AudioGuideResponse getAudioGuide(Long storyId, String language);
+    TimeslipResponseDTO.AudioGuideResponse getAudioGuide(Long storyId, Long spotId, String language);
 
     Resource getFile(User user, Long timeslipPhotoId);
 }

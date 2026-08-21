@@ -154,7 +154,7 @@ class TimeslipQueryServiceImplTest {
     void getAudioGuide_throwsWhenStoryNotFound() {
         when(storyRepository.findById(100L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> timeslipQueryService.getAudioGuide(100L, "en"))
+        assertThatThrownBy(() -> timeslipQueryService.getAudioGuide(100L, null, "en"))
                 .isInstanceOf(AudioException.class)
                 .hasFieldOrPropertyWithValue("baseErrorCode", AudioErrorCode.AUDIO_NOT_FOUND);
     }
@@ -165,7 +165,7 @@ class TimeslipQueryServiceImplTest {
         when(storyRepository.findById(100L)).thenReturn(Optional.of(story));
         when(audioFileRepository.findAllByStoryIdOrderByLanguageAsc(100L)).thenReturn(List.of());
 
-        assertThatThrownBy(() -> timeslipQueryService.getAudioGuide(100L, "en"))
+        assertThatThrownBy(() -> timeslipQueryService.getAudioGuide(100L, null, "en"))
                 .isInstanceOf(AudioException.class)
                 .hasFieldOrPropertyWithValue("baseErrorCode", AudioErrorCode.AUDIO_NOT_FOUND);
     }
@@ -177,7 +177,7 @@ class TimeslipQueryServiceImplTest {
         when(storyRepository.findById(100L)).thenReturn(Optional.of(story));
         when(audioFileRepository.findAllByStoryIdOrderByLanguageAsc(100L)).thenReturn(List.of(ko));
 
-        TimeslipResponseDTO.AudioGuideResponse response = timeslipQueryService.getAudioGuide(100L, "en");
+        TimeslipResponseDTO.AudioGuideResponse response = timeslipQueryService.getAudioGuide(100L, null, "en");
 
         assertThat(response.language()).isEqualTo("ko");
         assertThat(response.availableLanguages()).containsExactly("ko");

@@ -100,11 +100,12 @@ public class TimeslipController {
     @Operation(summary = "오디오가이드 조회", description = "지도 화면 오디오 버튼, AR카메라 언어 재선택 시 사용합니다.")
     public ApiResponse<TimeslipResponseDTO.AudioGuideResponse> getAudioGuide(
             @PathVariable Long storyId,
+            @RequestParam(required = false) Long spotId,
             @RequestParam(required = false) String language
     ) {
         return ApiResponse.of(
                 SuccessCode.AUDIO_GUIDE_OK,
-                timeslipQueryService.getAudioGuide(storyId, CollectionResponseDTO.normalizeLanguage(language))
+                timeslipQueryService.getAudioGuide(storyId, spotId, CollectionResponseDTO.normalizeLanguage(language))
         );
     }
 

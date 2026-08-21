@@ -116,7 +116,13 @@ public class CollectionQueryServiceImpl implements CollectionQueryService {
                 .map(UserCollection::getAcquiredAt)
                 .orElseThrow(() -> new CollectionException(CollectionErrorCode.COLLECTION_ITEM_NOT_ACQUIRED));
 
-        List<AudioFile> audioFiles = audioFileRepository.findAllByStoryIdOrderByLanguageAsc(item.getStory().getId());
+        List<AudioFile> audioFiles = audioFileRepository.findAllByStoryIdAndOptionalSpotIdOrderByLanguageAsc(
+                item.getStory().getId(),
+                item.getSpot().getId()
+        );
+        if (audioFiles.isEmpty()) {
+            audioFiles = audioFileRepository.findAllByStoryIdOrderByLanguageAsc(item.getStory().getId());
+        }
 
         return CollectionConverter.toCollectionItemDetailResponse(item, audioFiles, acquiredAt, language);
     }

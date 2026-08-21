@@ -91,7 +91,8 @@ public class CollectionResponseDTO {
     public record AudioFileResponse(
             String language,
             String filePath,
-            Integer durationSec
+            Integer durationSec,
+            String script
     ) {
     }
 

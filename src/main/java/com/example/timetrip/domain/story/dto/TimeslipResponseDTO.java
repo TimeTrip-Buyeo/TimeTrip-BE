@@ -31,7 +31,8 @@ public class TimeslipResponseDTO {
             String title,
             String language,
             String filePath,
-            Integer durationSec
+            Integer durationSec,
+            String script
     ) {
     }
 
@@ -62,6 +63,7 @@ public class TimeslipResponseDTO {
             String language,
             String filePath,
             Integer durationSec,
+            String script,
             List<String> availableLanguages
     ) {
     }

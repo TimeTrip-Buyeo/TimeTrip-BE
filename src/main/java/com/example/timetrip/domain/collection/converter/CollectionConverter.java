@@ -138,8 +138,9 @@ public class CollectionConverter {
     private static CollectionResponseDTO.AudioFileResponse toAudioFileResponse(AudioFile audioFile) {
         return new CollectionResponseDTO.AudioFileResponse(
                 audioFile.getLanguage(),
-                audioFile.getFilePath(),
-                audioFile.getDurationSec()
+                encodeHttpUrl(audioFile.getFilePath()),
+                audioFile.getDurationSec(),
+                audioFile.getScript()
         );
     }
 
