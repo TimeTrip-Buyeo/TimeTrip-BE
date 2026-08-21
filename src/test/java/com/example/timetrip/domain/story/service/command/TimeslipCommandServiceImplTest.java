@@ -117,6 +117,8 @@ class TimeslipCommandServiceImplTest {
                     .takenAt(toSave.getTakenAt())
                     .build();
         });
+        when(fileStorageService.createTimeslipPhotoUrl("stored-key.png", 500L))
+                .thenReturn("https://signed.example.com/timeslip-500");
 
         TimeslipRequestDTO.TimeslipPhotoSaveRequest request =
                 new TimeslipRequestDTO.TimeslipPhotoSaveRequest(100L, 10L, photo);
@@ -124,7 +126,7 @@ class TimeslipCommandServiceImplTest {
         TimeslipResponseDTO.TimeslipPhotoSaveResponse response = timeslipCommandService.save(user, request);
 
         assertThat(response.timeslipPhotoId()).isEqualTo(500L);
-        assertThat(response.resultPhotoUrl()).isEqualTo("/api/timeslip-photos/500/file");
+        assertThat(response.resultPhotoUrl()).isEqualTo("https://signed.example.com/timeslip-500");
         assertThat(response.overlayImageUrl()).isEqualTo("overlay.png");
     }
 

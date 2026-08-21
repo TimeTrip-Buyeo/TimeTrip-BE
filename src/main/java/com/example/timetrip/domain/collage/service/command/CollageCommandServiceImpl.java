@@ -72,7 +72,10 @@ public class CollageCommandServiceImpl implements CollageCommandService {
 
         try {
             Collage collage = collagePersistenceService.save(user, frame, resultImageUrl, orderedSelfiePhotos);
-            return CollageConverter.toCollageCreateResponse(collage);
+            return CollageConverter.toCollageCreateResponse(
+                    collage,
+                    fileStorageService.createCollagePhotoUrl(collage.getResultImageUrl(), collage.getId())
+            );
         } catch (RuntimeException e) {
             fileStorageService.deleteCollagePhoto(resultImageUrl);
             throw e;

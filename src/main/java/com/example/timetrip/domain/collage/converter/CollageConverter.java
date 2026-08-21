@@ -10,6 +10,7 @@ import com.example.timetrip.domain.collection.entity.CollectionItem;
 import com.example.timetrip.domain.spot.entity.Spot;
 
 import java.util.List;
+import java.util.function.Function;
 
 import static com.example.timetrip.global.util.MediaUrlUtils.encodeHttpUrl;
 
@@ -17,10 +18,15 @@ public class CollageConverter {
 
     public static CollageResponseDTO.SelfiePhotoOptionListResponse toSelfiePhotoOptionListResponse(
             List<SelfiePhoto> selfiePhotos,
-            String language
+            String language,
+            Function<SelfiePhoto, String> selfiePhotoUrlResolver
     ) {
         List<CollageResponseDTO.SelfiePhotoOptionResponse> options = selfiePhotos.stream()
-                .map(selfiePhoto -> toSelfiePhotoOptionResponse(selfiePhoto, language))
+                .map(selfiePhoto -> toSelfiePhotoOptionResponse(
+                        selfiePhoto,
+                        language,
+                        selfiePhotoUrlResolver.apply(selfiePhoto)
+                ))
                 .toList();
 
         return new CollageResponseDTO.SelfiePhotoOptionListResponse(options);
@@ -28,14 +34,15 @@ public class CollageConverter {
 
     public static CollageResponseDTO.SelfiePhotoOptionResponse toSelfiePhotoOptionResponse(
             SelfiePhoto selfiePhoto,
-            String language
+            String language,
+            String photoUrl
     ) {
         CollectionItem collectionItem = selfiePhoto.getUserCollection().getCollectionItem();
         Spot spot = collectionItem.getSpot();
 
         return new CollageResponseDTO.SelfiePhotoOptionResponse(
                 selfiePhoto.getId(),
-                toSelfiePhotoUrl(selfiePhoto),
+                photoUrl,
                 collectionItem.getId(),
                 CollectionResponseDTO.resolveName(collectionItem, language),
                 spot.getId(),
@@ -44,10 +51,10 @@ public class CollageConverter {
         );
     }
 
-    public static CollageResponseDTO.CollageCreateResponse toCollageCreateResponse(Collage collage) {
+    public static CollageResponseDTO.CollageCreateResponse toCollageCreateResponse(Collage collage, String imageUrl) {
         return new CollageResponseDTO.CollageCreateResponse(
                 collage.getId(),
-                toCollageImageUrl(collage),
+                imageUrl,
                 toFrameId(collage),
                 encodeHttpUrl(collage.getFrameImageUrl()),
                 collage.getCreatedAt(),
@@ -55,33 +62,41 @@ public class CollageConverter {
         );
     }
 
-    public static CollageResponseDTO.CollageListResponse toCollageListResponse(List<Collage> collages) {
+    public static CollageResponseDTO.CollageListResponse toCollageListResponse(
+            List<Collage> collages,
+            Function<Collage, String> collageImageUrlResolver
+    ) {
         List<CollageResponseDTO.CollageSummaryResponse> summaries = collages.stream()
-                .map(CollageConverter::toCollageSummaryResponse)
+                .map(collage -> toCollageSummaryResponse(collage, collageImageUrlResolver.apply(collage)))
                 .toList();
 
         return new CollageResponseDTO.CollageListResponse(summaries);
     }
 
-    public static CollageResponseDTO.CollageSummaryResponse toCollageSummaryResponse(Collage collage) {
+    public static CollageResponseDTO.CollageSummaryResponse toCollageSummaryResponse(Collage collage, String imageUrl) {
         return new CollageResponseDTO.CollageSummaryResponse(
                 collage.getId(),
-                toCollageImageUrl(collage),
+                imageUrl,
                 collage.getCreatedAt()
         );
     }
 
     public static CollageResponseDTO.CollageDetailResponse toCollageDetailResponse(
             Collage collage,
-            List<CollagePhoto> collagePhotos
+            List<CollagePhoto> collagePhotos,
+            String imageUrl,
+            Function<SelfiePhoto, String> selfiePhotoUrlResolver
     ) {
         List<CollageResponseDTO.CollagePhotoResponse> photos = collagePhotos.stream()
-                .map(CollageConverter::toCollagePhotoResponse)
+                .map(collagePhoto -> toCollagePhotoResponse(
+                        collagePhoto,
+                        selfiePhotoUrlResolver.apply(collagePhoto.getSelfiePhoto())
+                ))
                 .toList();
 
         return new CollageResponseDTO.CollageDetailResponse(
                 collage.getId(),
-                toCollageImageUrl(collage),
+                imageUrl,
                 toFrameId(collage),
                 encodeHttpUrl(collage.getFrameImageUrl()),
                 photos,
@@ -110,20 +125,15 @@ public class CollageConverter {
         return collage.getFrame() == null ? null : collage.getFrame().getId();
     }
 
-    public static CollageResponseDTO.CollagePhotoResponse toCollagePhotoResponse(CollagePhoto collagePhoto) {
+    public static CollageResponseDTO.CollagePhotoResponse toCollagePhotoResponse(
+            CollagePhoto collagePhoto,
+            String photoUrl
+    ) {
         return new CollageResponseDTO.CollagePhotoResponse(
                 collagePhoto.getSelfiePhoto().getId(),
-                toSelfiePhotoUrl(collagePhoto.getSelfiePhoto()),
+                photoUrl,
                 collagePhoto.getSlotNumber().intValue()
         );
-    }
-
-    public static String toSelfiePhotoUrl(SelfiePhoto selfiePhoto) {
-        return "/api/selfie-photos/" + selfiePhoto.getId() + "/file";
-    }
-
-    public static String toCollageImageUrl(Collage collage) {
-        return "/api/collages/" + collage.getId() + "/file";
     }
 
     private static String resolveSpotName(Spot spot, String language) {

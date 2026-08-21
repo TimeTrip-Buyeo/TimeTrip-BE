@@ -58,6 +58,8 @@ app:
       region: ${AWS_REGION:ap-northeast-2}
       selfie-prefix: ${AWS_S3_SELFIE_PREFIX:selfie}
       collage-prefix: ${AWS_S3_COLLAGE_PREFIX:collage}
+      timeslip-prefix: ${AWS_S3_TIMESLIP_PREFIX:timeslip}
+      presigned-url-expiration-minutes: ${AWS_S3_PRESIGNED_URL_EXPIRATION_MINUTES:60}
     local:
       selfie-dir: ${LOCAL_SELFIE_UPLOAD_DIR:${user.dir}/uploads/selfie}
       collage-dir: ${LOCAL_COLLAGE_UPLOAD_DIR:${user.dir}/uploads/collage}

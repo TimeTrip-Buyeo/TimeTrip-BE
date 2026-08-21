@@ -67,28 +67,28 @@ public class SelfiePhotoCommandServiceImpl implements SelfiePhotoCommandService 
         UserCollection userCollection = getAcquiredUserCollection(user.getId(), collectionItem);
 
         String photoUrl = fileStorageService.storeSelfiePhoto(request.photo());
-        SelfiePhoto selfiePhoto;
         try {
-            selfiePhoto = selfiePhotoRepository.saveAndFlush(SelfiePhoto.builder()
+            SelfiePhoto selfiePhoto = selfiePhotoRepository.saveAndFlush(SelfiePhoto.builder()
                     .user(user)
                     .userCollection(userCollection)
                     .collectionItemPose(collectionItemPose)
                     .photoUrl(photoUrl)
                     .takenAt(LocalDateTime.now())
                     .build());
+
+            return SelfiePhotoConverter.toSelfiePhotoSaveResponse(
+                    selfiePhoto,
+                    spot,
+                    story,
+                    collectionItem,
+                    collectionItemPose,
+                    user.getLanguage(),
+                    fileStorageService.createSelfiePhotoUrl(selfiePhoto.getPhotoUrl(), selfiePhoto.getId())
+            );
         } catch (RuntimeException e) {
             fileStorageService.deleteSelfiePhoto(photoUrl);
             throw e;
         }
-
-        return SelfiePhotoConverter.toSelfiePhotoSaveResponse(
-                selfiePhoto,
-                spot,
-                story,
-                collectionItem,
-                collectionItemPose,
-                user.getLanguage()
-        );
     }
 
     private CollectionItemPose findCollectionItemPose(Long poseId, Long collectionItemId) {

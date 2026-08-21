@@ -113,6 +113,8 @@ class SelfiePhotoCommandServiceImplTest {
                     .takenAt(toSave.getTakenAt())
                     .build();
         });
+        when(fileStorageService.createSelfiePhotoUrl("selfie/stored.png", 500L))
+                .thenReturn("https://signed.example.com/selfie-500");
 
         SelfiePhotoRequestDTO.SelfiePhotoSaveRequest request = new SelfiePhotoRequestDTO.SelfiePhotoSaveRequest(
                 1L, 10L, null, 1L, validPngPhoto()
@@ -121,7 +123,46 @@ class SelfiePhotoCommandServiceImplTest {
         SelfiePhotoResponseDTO.SelfiePhotoSaveResponse response = selfiePhotoCommandService.save(user, request);
 
         assertThat(response.selfiePhotoId()).isEqualTo(500L);
+        assertThat(response.photoUrl()).isEqualTo("https://signed.example.com/selfie-500");
         verify(userCollectionRepository, never()).save(any());
+    }
+
+    @Test
+    void save_deletesStoredFileWhenPhotoUrlCreationFails() {
+        Spot spot = Spot.builder().id(1L).nameKo("스팟").build();
+        Story story = Story.builder().id(1L).spot(spot).titleKo("스토리").build();
+        CollectionItem item = CollectionItem.builder().id(10L).nameKo("아이템").build();
+        UserCollection userCollection = UserCollection.builder().id(100L).user(user).collectionItem(item).build();
+
+        when(spotRepository.findById(1L)).thenReturn(Optional.of(spot));
+        when(storyRepository.findById(1L)).thenReturn(Optional.of(story));
+        when(collectionItemRepository.findByIdAndSpotIdAndStoryId(10L, 1L, 1L))
+                .thenReturn(Optional.of(item));
+        when(userCollectionRepository.findFirstByUserIdAndCollectionItemId(1L, 10L))
+                .thenReturn(Optional.of(userCollection));
+        when(fileStorageService.storeSelfiePhoto(any())).thenReturn("selfie/stored.png");
+        when(selfiePhotoRepository.saveAndFlush(any())).thenAnswer(invocation -> {
+            SelfiePhoto toSave = invocation.getArgument(0);
+            return SelfiePhoto.builder()
+                    .id(500L)
+                    .user(toSave.getUser())
+                    .userCollection(toSave.getUserCollection())
+                    .photoUrl(toSave.getPhotoUrl())
+                    .takenAt(toSave.getTakenAt())
+                    .build();
+        });
+        when(fileStorageService.createSelfiePhotoUrl("selfie/stored.png", 500L))
+                .thenThrow(new RuntimeException("presign failed"));
+
+        SelfiePhotoRequestDTO.SelfiePhotoSaveRequest request = new SelfiePhotoRequestDTO.SelfiePhotoSaveRequest(
+                1L, 10L, null, 1L, validPngPhoto()
+        );
+
+        assertThatThrownBy(() -> selfiePhotoCommandService.save(user, request))
+                .isInstanceOf(RuntimeException.class)
+                .hasMessage("presign failed");
+
+        verify(fileStorageService).deleteSelfiePhoto("selfie/stored.png");
     }
 
     private MultipartFile validPngPhoto() {

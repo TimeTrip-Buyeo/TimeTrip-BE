@@ -151,6 +151,8 @@ class CollageCommandServiceImplTest {
                 .build();
         when(collagePersistenceService.save(eq(user), eq(null), eq("stored-key.png"), anyList()))
                 .thenReturn(savedCollage);
+        when(fileStorageService.createCollagePhotoUrl("stored-key.png", 100L))
+                .thenReturn("https://signed.example.com/collage-100");
 
         CollageRequestDTO.CollageCreateRequest request =
                 new CollageRequestDTO.CollageCreateRequest(List.of(1L, 2L, 3L), null);
@@ -158,7 +160,7 @@ class CollageCommandServiceImplTest {
         CollageResponseDTO.CollageCreateResponse response = collageCommandService.create(user, request);
 
         assertThat(response.collageId()).isEqualTo(100L);
-        assertThat(response.imageUrl()).isEqualTo("/api/collages/100/file");
+        assertThat(response.imageUrl()).isEqualTo("https://signed.example.com/collage-100");
 
         @SuppressWarnings("unchecked")
         ArgumentCaptor<List<SelfiePhoto>> photosCaptor = ArgumentCaptor.forClass(List.class);

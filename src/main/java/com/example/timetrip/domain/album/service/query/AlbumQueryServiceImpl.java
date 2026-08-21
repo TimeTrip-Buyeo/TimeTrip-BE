@@ -11,6 +11,7 @@ import com.example.timetrip.domain.collection.exception.CollectionErrorCode;
 import com.example.timetrip.domain.collection.exception.CollectionException;
 import com.example.timetrip.domain.collection.repository.CollectionItemRepository;
 import com.example.timetrip.domain.user.entity.User;
+import com.example.timetrip.global.storage.FileStorageService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,6 +24,7 @@ public class AlbumQueryServiceImpl implements AlbumQueryService {
 
     private final CollectionItemRepository collectionItemRepository;
     private final SelfiePhotoRepository selfiePhotoRepository;
+    private final FileStorageService fileStorageService;
 
     @Override
     @Transactional(readOnly = true)
@@ -30,7 +32,7 @@ public class AlbumQueryServiceImpl implements AlbumQueryService {
         List<CollectionItem> collectionItems = collectionItemRepository.findAllByOrderByIdAsc();
         List<SelfiePhoto> selfiePhotos = selfiePhotoRepository.findAllByUserIdWithAlbumData(user.getId());
 
-        return AlbumConverter.toAlbumListResponse(collectionItems, selfiePhotos, language);
+        return AlbumConverter.toAlbumListResponse(collectionItems, selfiePhotos, language, this::createSelfiePhotoUrl);
     }
 
     @Override
@@ -48,7 +50,7 @@ public class AlbumQueryServiceImpl implements AlbumQueryService {
                 collectionItemId
         );
 
-        return AlbumConverter.toAlbumPhotoListResponse(collectionItem, selfiePhotos, language);
+        return AlbumConverter.toAlbumPhotoListResponse(collectionItem, selfiePhotos, language, this::createSelfiePhotoUrl);
     }
 
     @Override
@@ -65,6 +67,10 @@ public class AlbumQueryServiceImpl implements AlbumQueryService {
             throw new AlbumException(AlbumErrorCode.PHOTO_ACCESS_DENIED);
         }
 
-        return AlbumConverter.toAlbumPhotoDetailResponse(selfiePhoto, language);
+        return AlbumConverter.toAlbumPhotoDetailResponse(selfiePhoto, language, createSelfiePhotoUrl(selfiePhoto));
+    }
+
+    private String createSelfiePhotoUrl(SelfiePhoto selfiePhoto) {
+        return fileStorageService.createSelfiePhotoUrl(selfiePhoto.getPhotoUrl(), selfiePhoto.getId());
     }
 }
