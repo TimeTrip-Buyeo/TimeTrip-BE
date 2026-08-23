@@ -3,7 +3,6 @@ package com.example.timetrip.domain.story.service.query;
 import com.example.timetrip.domain.collection.entity.CollectionItem;
 import com.example.timetrip.domain.collection.repository.CollectionItemRepository;
 import com.example.timetrip.domain.collection.repository.UserCollectionRepository;
-import com.example.timetrip.domain.spot.entity.Spot;
 import com.example.timetrip.domain.story.converter.TimeslipConverter;
 import com.example.timetrip.domain.story.dto.TimeslipResponseDTO;
 import com.example.timetrip.domain.story.entity.AudioFile;
@@ -49,18 +48,16 @@ public class TimeslipQueryServiceImpl implements TimeslipQueryService {
         Story story = resolveActiveStory(spotId, resolveMonth(month))
                 .orElseThrow(() -> new TimeslipException(TimeslipErrorCode.TIMESLIP_NOT_FOUND));
 
-        CollectionItem collectionItem = collectionItemRepository.findFirstByStoryIdAndSpotIdOrderByIdAsc(story.getId(), spotId)
-                .or(() -> collectionItemRepository.findFirstByStoryIdOrderByIdAsc(story.getId()))
+        CollectionItem collectionItem = collectionItemRepository.findFirstByStoryIdOrderByIdAsc(story.getId())
                 .orElseThrow(() -> new TimeslipException(TimeslipErrorCode.TIMESLIP_NOT_FOUND));
 
         boolean isAcquired = userCollectionRepository
                 .findFirstByUserIdAndCollectionItemId(user.getId(), collectionItem.getId())
                 .isPresent();
 
-        AudioFile audioFile = resolveAudioFile(story.getId(), spotId, language);
-        Spot spot = resolveSpot(story, audioFile);
+        AudioFile audioFile = resolveAudioFile(story.getId(), language);
 
-        return TimeslipConverter.toTimeslipOverlayResponse(spot, story, collectionItem, isAcquired, audioFile, language);
+        return TimeslipConverter.toTimeslipOverlayResponse(story.getSpot(), story, collectionItem, isAcquired, audioFile, language);
     }
 
     @Override
@@ -69,18 +66,17 @@ public class TimeslipQueryServiceImpl implements TimeslipQueryService {
         Story story = resolveActiveStory(spotId, resolvedMonth)
                 .orElseThrow(() -> new StoryException(StoryErrorCode.STORY_NOT_FOUND));
 
-        AudioFile audioFile = resolveAudioFile(story.getId(), spotId, language);
-        Spot spot = resolveSpot(story, audioFile);
+        AudioFile audioFile = resolveAudioFile(story.getId(), language);
 
-        return TimeslipConverter.toSpotStoryResponse(spot, story, resolvedMonth, audioFile, language);
+        return TimeslipConverter.toSpotStoryResponse(story.getSpot(), story, resolvedMonth, audioFile, language);
     }
 
     @Override
-    public TimeslipResponseDTO.AudioGuideResponse getAudioGuide(Long storyId, Long spotId, String language) {
+    public TimeslipResponseDTO.AudioGuideResponse getAudioGuide(Long storyId, String language) {
         Story story = storyRepository.findById(storyId)
                 .orElseThrow(() -> new AudioException(AudioErrorCode.AUDIO_NOT_FOUND));
 
-        List<AudioFile> audioFiles = findAudioFiles(storyId, spotId);
+        List<AudioFile> audioFiles = audioFileRepository.findAllByStoryIdOrderByLanguageAsc(storyId);
         if (audioFiles.isEmpty()) {
             throw new AudioException(AudioErrorCode.AUDIO_NOT_FOUND);
         }
@@ -104,13 +100,7 @@ public class TimeslipQueryServiceImpl implements TimeslipQueryService {
     }
 
     private Optional<Story> resolveActiveStory(Long spotId, int month) {
-        List<Story> stories = audioFileRepository.findStoriesBySpotId(spotId);
-        if (stories == null) {
-            stories = List.of();
-        }
-        if (stories.isEmpty()) {
-            stories = storyRepository.findAllBySpotIdOrderByIdAsc(spotId);
-        }
+        List<Story> stories = storyRepository.findAllBySpotIdOrderByIdAsc(spotId);
 
         List<Story> activeStories = stories.stream()
                 .filter(story -> story.coversMonth(month))
@@ -121,30 +111,9 @@ public class TimeslipQueryServiceImpl implements TimeslipQueryService {
                 .min(Comparator.comparing(story -> story.getStoryType() == Story.StoryType.SPECIAL ? 0 : 1));
     }
 
-    private AudioFile resolveAudioFile(Long storyId, Long spotId, String language) {
-        List<AudioFile> audioFiles = findAudioFiles(storyId, spotId);
+    private AudioFile resolveAudioFile(Long storyId, String language) {
+        List<AudioFile> audioFiles = audioFileRepository.findAllByStoryIdOrderByLanguageAsc(storyId);
         return audioFiles.isEmpty() ? null : matchLanguage(audioFiles, language);
-    }
-
-    private List<AudioFile> findAudioFiles(Long storyId, Long spotId) {
-        if (spotId == null) {
-            return audioFileRepository.findAllByStoryIdOrderByLanguageAsc(storyId);
-        }
-        List<AudioFile> audioFiles = audioFileRepository.findAllByStoryIdAndOptionalSpotIdOrderByLanguageAsc(storyId, spotId);
-        if (audioFiles == null) {
-            audioFiles = List.of();
-        }
-        if (audioFiles.isEmpty()) {
-            return audioFileRepository.findAllByStoryIdOrderByLanguageAsc(storyId);
-        }
-        return audioFiles;
-    }
-
-    private Spot resolveSpot(Story story, AudioFile audioFile) {
-        if (audioFile != null && audioFile.getSpot() != null) {
-            return audioFile.getSpot();
-        }
-        return story.getSpot();
     }
 
     private AudioFile matchLanguage(List<AudioFile> audioFiles, String language) {

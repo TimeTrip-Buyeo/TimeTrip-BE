@@ -9,7 +9,6 @@ import com.example.timetrip.domain.story.exception.StoryErrorCode;
 import com.example.timetrip.domain.story.exception.StoryException;
 import com.example.timetrip.domain.story.exception.TimeslipErrorCode;
 import com.example.timetrip.domain.story.exception.TimeslipException;
-import com.example.timetrip.domain.story.repository.AudioFileRepository;
 import com.example.timetrip.domain.story.repository.StoryRepository;
 import com.example.timetrip.domain.story.repository.TimeslipPhotoRepository;
 import com.example.timetrip.domain.user.entity.User;
@@ -37,8 +36,6 @@ class TimeslipCommandServiceImplTest {
 
     @Mock
     private StoryRepository storyRepository;
-    @Mock
-    private AudioFileRepository audioFileRepository;
     @Mock
     private TimeslipPhotoRepository timeslipPhotoRepository;
     @Mock
