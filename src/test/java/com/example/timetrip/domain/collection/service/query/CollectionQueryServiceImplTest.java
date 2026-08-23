@@ -171,9 +171,10 @@ class CollectionQueryServiceImplTest {
         assertThat(groupedTopic.acquiredCollectionCount()).isEqualTo(1);
         assertThat(groupedTopic.thumbnailUrl()).isEqualTo("card1.png");
 
-        // topicKo가 없는 story3는 자기 자신만으로 별도 카드가 된다.
+        // topicKo가 없는 story3는 자기 자신만으로 별도 카드가 되고, title은 자기 자신의 titleKo로 폴백한다.
         CollectionResponseDTO.StoryTopicResponse ungroupedTopic = response.stories().get(1);
         assertThat(ungroupedTopic.storyIds()).containsExactly(3L);
+        assertThat(ungroupedTopic.title()).isEqualTo("스토리3");
         assertThat(ungroupedTopic.totalCollectionCount()).isEqualTo(1);
         assertThat(ungroupedTopic.acquiredCollectionCount()).isEqualTo(0);
     }
