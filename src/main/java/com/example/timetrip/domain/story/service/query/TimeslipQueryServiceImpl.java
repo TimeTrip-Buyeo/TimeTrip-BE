@@ -76,15 +76,18 @@ public class TimeslipQueryServiceImpl implements TimeslipQueryService {
         Story story = storyRepository.findById(storyId)
                 .orElseThrow(() -> new AudioException(AudioErrorCode.AUDIO_NOT_FOUND));
 
-        List<AudioFile> audioFiles = audioFileRepository.findAllByStoryIdOrderByLanguageAsc(storyId);
-        if (audioFiles.isEmpty()) {
-            throw new AudioException(AudioErrorCode.AUDIO_NOT_FOUND);
-        }
+        return toAudioGuideResponse(story, language);
+    }
 
-        AudioFile matched = matchLanguage(audioFiles, language);
-        List<String> availableLanguages = audioFiles.stream().map(AudioFile::getLanguage).toList();
+    @Override
+    public TimeslipResponseDTO.AudioGuideResponse getNormalAudioGuideBySpotId(Long spotId, String language) {
+        Story normalStory = storyRepository
+                .findAllBySpotIdAndStoryTypeOrderByIdAsc(spotId, Story.StoryType.NORMAL)
+                .stream()
+                .findFirst()
+                .orElseThrow(() -> new AudioException(AudioErrorCode.AUDIO_NOT_FOUND));
 
-        return TimeslipConverter.toAudioGuideResponse(matched, story, availableLanguages, language);
+        return toAudioGuideResponse(normalStory, language);
     }
 
     @Override
@@ -114,6 +117,18 @@ public class TimeslipQueryServiceImpl implements TimeslipQueryService {
     private AudioFile resolveAudioFile(Long storyId, String language) {
         List<AudioFile> audioFiles = audioFileRepository.findAllByStoryIdOrderByLanguageAsc(storyId);
         return audioFiles.isEmpty() ? null : matchLanguage(audioFiles, language);
+    }
+
+    private TimeslipResponseDTO.AudioGuideResponse toAudioGuideResponse(Story story, String language) {
+        List<AudioFile> audioFiles = audioFileRepository.findAllByStoryIdOrderByLanguageAsc(story.getId());
+        if (audioFiles.isEmpty()) {
+            throw new AudioException(AudioErrorCode.AUDIO_NOT_FOUND);
+        }
+
+        AudioFile matched = matchLanguage(audioFiles, language);
+        List<String> availableLanguages = audioFiles.stream().map(AudioFile::getLanguage).toList();
+
+        return TimeslipConverter.toAudioGuideResponse(matched, story, availableLanguages, language);
     }
 
     private AudioFile matchLanguage(List<AudioFile> audioFiles, String language) {

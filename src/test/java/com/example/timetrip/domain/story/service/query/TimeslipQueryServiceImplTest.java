@@ -184,6 +184,47 @@ class TimeslipQueryServiceImplTest {
     }
 
     @Test
+    void getNormalAudioGuideBySpotId_success_returnsNormalStoryAudioGuide() {
+        Story normal = story(200L, Story.StoryType.NORMAL, null, null);
+        AudioFile audioFile = audioFile(300L, normal, "ko");
+        when(storyRepository.findAllBySpotIdAndStoryTypeOrderByIdAsc(10L, Story.StoryType.NORMAL))
+                .thenReturn(List.of(normal));
+        when(audioFileRepository.findAllByStoryIdOrderByLanguageAsc(200L)).thenReturn(List.of(audioFile));
+
+        TimeslipResponseDTO.AudioGuideResponse response =
+                timeslipQueryService.getNormalAudioGuideBySpotId(10L, "ko");
+
+        assertThat(response.storyId()).isEqualTo(200L);
+        assertThat(response.audioGuideId()).isEqualTo(300L);
+        assertThat(response.title()).isEqualTo("스토리200");
+    }
+
+    @Test
+    void getNormalAudioGuideBySpotId_throwsWhenNormalStoryNotFound() {
+        when(storyRepository.findAllBySpotIdAndStoryTypeOrderByIdAsc(10L, Story.StoryType.NORMAL))
+                .thenReturn(List.of());
+
+        assertThatThrownBy(() -> timeslipQueryService.getNormalAudioGuideBySpotId(10L, "ko"))
+                .isInstanceOf(AudioException.class)
+                .hasFieldOrPropertyWithValue("baseErrorCode", AudioErrorCode.AUDIO_NOT_FOUND);
+    }
+
+    @Test
+    void getNormalAudioGuideBySpotId_fallsBackToKoWhenRequestedLanguageMissing() {
+        Story normal = story(200L, Story.StoryType.NORMAL, null, null);
+        AudioFile ko = audioFile(300L, normal, "ko");
+        when(storyRepository.findAllBySpotIdAndStoryTypeOrderByIdAsc(10L, Story.StoryType.NORMAL))
+                .thenReturn(List.of(normal));
+        when(audioFileRepository.findAllByStoryIdOrderByLanguageAsc(200L)).thenReturn(List.of(ko));
+
+        TimeslipResponseDTO.AudioGuideResponse response =
+                timeslipQueryService.getNormalAudioGuideBySpotId(10L, "en");
+
+        assertThat(response.language()).isEqualTo("ko");
+        assertThat(response.availableLanguages()).containsExactly("ko");
+    }
+
+    @Test
     void getFile_success_returnsResourceForOwner() {
         TimeslipPhoto photo = TimeslipPhoto.builder().id(1L).user(user).resultPhotoUrl("stored-key.png").takenAt(LocalDateTime.now()).build();
         Resource resource = new ByteArrayResource(new byte[0]);

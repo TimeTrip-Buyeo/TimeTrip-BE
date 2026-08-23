@@ -51,7 +51,7 @@ public class SecurityConfig {
                     auth.requestMatchers(WHITELIST).permitAll();
                     auth.requestMatchers(HttpMethod.GET,
                             "/api/spots", "/api/spots/*", "/api/spots/*/stories",
-                            "/api/spots/*/story", "/api/stories/*/audio-guide"
+                            "/api/spots/*/story", "/api/spots/*/audio-guide", "/api/stories/*/audio-guide"
                     ).permitAll();
                     auth.anyRequest().authenticated();
                 })

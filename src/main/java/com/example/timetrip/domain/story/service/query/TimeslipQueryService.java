@@ -12,5 +12,7 @@ public interface TimeslipQueryService {
 
     TimeslipResponseDTO.AudioGuideResponse getAudioGuide(Long storyId, String language);
 
+    TimeslipResponseDTO.AudioGuideResponse getNormalAudioGuideBySpotId(Long spotId, String language);
+
     Resource getFile(User user, Long timeslipPhotoId);
 }
