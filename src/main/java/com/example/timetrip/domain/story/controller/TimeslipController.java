@@ -108,6 +108,18 @@ public class TimeslipController {
         );
     }
 
+    @GetMapping("/spots/{spotId}/audio-guide")
+    @Operation(summary = "스팟 기본 오디오가이드 조회", description = "스팟의 NORMAL 스토리에 연결된 기본 오디오가이드를 조회합니다.")
+    public ApiResponse<TimeslipResponseDTO.AudioGuideResponse> getNormalAudioGuide(
+            @PathVariable Long spotId,
+            @RequestParam(required = false) String language
+    ) {
+        return ApiResponse.of(
+                SuccessCode.AUDIO_GUIDE_OK,
+                timeslipQueryService.getNormalAudioGuideBySpotId(spotId, CollectionResponseDTO.normalizeLanguage(language))
+        );
+    }
+
     private String resolveLanguage(User user, String language) {
         if (language == null || language.isBlank()) {
             return CollectionResponseDTO.normalizeLanguage(user.getLanguage());
