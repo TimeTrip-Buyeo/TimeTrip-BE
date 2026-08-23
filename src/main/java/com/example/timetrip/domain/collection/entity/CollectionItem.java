@@ -37,6 +37,54 @@ public class CollectionItem {
     @Column(length = 100)
     private String nameZh;
 
+    @Column(length = 200)
+    private String shortDescriptionKo;
+
+    @Column(length = 200)
+    private String shortDescriptionEn;
+
+    @Column(length = 200)
+    private String shortDescriptionJp;
+
+    @Column(length = 200)
+    private String shortDescriptionZh;
+
+    @Column(length = 200)
+    private String locationKo;
+
+    @Column(length = 200)
+    private String locationEn;
+
+    @Column(length = 200)
+    private String locationJp;
+
+    @Column(length = 200)
+    private String locationZh;
+
+    @Column(length = 200)
+    private String periodKo;
+
+    @Column(length = 200)
+    private String periodEn;
+
+    @Column(length = 200)
+    private String periodJp;
+
+    @Column(length = 200)
+    private String periodZh;
+
+    @Column(columnDefinition = "TEXT")
+    private String mainFeatureKo;
+
+    @Column(columnDefinition = "TEXT")
+    private String mainFeatureEn;
+
+    @Column(columnDefinition = "TEXT")
+    private String mainFeatureJp;
+
+    @Column(columnDefinition = "TEXT")
+    private String mainFeatureZh;
+
     @Convert(converter = CollectionItemTypeConverter.class)
     @Column(nullable = false, length = 20)
     private ItemType type;

@@ -2,6 +2,7 @@ package com.example.timetrip.domain.spot.converter;
 
 import com.example.timetrip.domain.spot.dto.SpotResponseDTO;
 import com.example.timetrip.domain.spot.entity.Spot;
+import com.example.timetrip.domain.story.entity.Story;
 
 public class SpotConverter {
 
@@ -20,6 +21,13 @@ public class SpotConverter {
     }
 
     public static SpotResponseDTO.SpotDetailResponse toSpotDetailResponse(Spot spot) {
+        return toSpotDetailResponse(spot, null);
+    }
+
+    public static SpotResponseDTO.SpotDetailResponse toSpotDetailResponse(
+            Spot spot,
+            Story.StoryType currentStoryType
+    ) {
         return new SpotResponseDTO.SpotDetailResponse(
                 spot.getId(),
                 spot.getNameKo(),
@@ -30,7 +38,8 @@ public class SpotConverter {
                 spot.getLongitude(),
                 spot.getAddress(),
                 spot.getThumbnailUrl(),
-                spot.getSpotType()
+                spot.getSpotType(),
+                currentStoryType
         );
     }
 }

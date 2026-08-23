@@ -135,6 +135,22 @@ CREATE TABLE public.collection_item (
     name_jp character varying(100),
     name_ko character varying(100) NOT NULL,
     name_zh character varying(100),
+    short_description_en character varying(200),
+    short_description_jp character varying(200),
+    short_description_ko character varying(200),
+    short_description_zh character varying(200),
+    location_en character varying(200),
+    location_jp character varying(200),
+    location_ko character varying(200),
+    location_zh character varying(200),
+    period_en character varying(200),
+    period_jp character varying(200),
+    period_ko character varying(200),
+    period_zh character varying(200),
+    main_feature_en text,
+    main_feature_jp text,
+    main_feature_ko text,
+    main_feature_zh text,
     type character varying(20) NOT NULL,
     spot_id bigint NOT NULL,
     story_id bigint NOT NULL,
@@ -608,4 +624,3 @@ ALTER TABLE ONLY public.user_collection
 --
 
 \unrestrict a9hEqojghsjUZ62v9ntJUogfuduP4pF4ggCLDtlfWODjnxfDLFAQzdUGTPgGzr9
-
