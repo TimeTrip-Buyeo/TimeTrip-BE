@@ -12,6 +12,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -46,9 +47,10 @@ class SpotQueryServiceImplTest {
     @Test
     void getById_fallsBackToNormalWhenNoCurrentSpecialGuideExists() {
         Spot spot = spot();
+        int inactiveSpecialMonth = nextMonth();
         when(spotRepository.findById(1L)).thenReturn(Optional.of(spot));
         when(audioFileRepository.findStoriesBySpotId(1L))
-                .thenReturn(List.of(normalStory(1L), specialStory(2L, 1, 1)));
+                .thenReturn(List.of(normalStory(1L), specialStory(2L, inactiveSpecialMonth, inactiveSpecialMonth)));
 
         SpotResponseDTO.SpotDetailResponse response = spotQueryService.getById(1L);
 
@@ -96,5 +98,9 @@ class SpotQueryServiceImplTest {
                 .endMonth(endMonth)
                 .titleKo("스페셜 가이드")
                 .build();
+    }
+
+    private int nextMonth() {
+        return LocalDate.now().getMonthValue() % 12 + 1;
     }
 }
