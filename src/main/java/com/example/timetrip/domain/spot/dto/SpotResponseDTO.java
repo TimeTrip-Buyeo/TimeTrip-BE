@@ -1,6 +1,7 @@
 package com.example.timetrip.domain.spot.dto;
 
 import com.example.timetrip.domain.spot.entity.Spot;
+import com.example.timetrip.domain.story.entity.Story;
 
 public class SpotResponseDTO {
 
@@ -29,7 +30,8 @@ public class SpotResponseDTO {
             Double longitude,
             String address,
             String thumbnailUrl,
-            Spot.SpotType spotType
+            Spot.SpotType spotType,
+            Story.StoryType currentStoryType
     ) {
     }
 }

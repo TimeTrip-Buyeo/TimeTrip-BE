@@ -23,6 +23,7 @@ public interface AudioFileRepository extends JpaRepository<AudioFile, Long> {
             join audioFile.story story
             join fetch story.spot
             where audioFile.spot.id = :spotId
+            order by story.id asc
             """)
     List<Story> findStoriesBySpotId(@Param("spotId") Long spotId);
 
