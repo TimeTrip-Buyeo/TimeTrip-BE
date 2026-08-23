@@ -60,8 +60,7 @@ public class CollectionResponseDTO {
     }
 
     public record StoryTopicResponse(
-            Long storyId,
-            Long spotId,
+            List<Long> storyIds,
             String title,
             String thumbnailUrl,
             Integer totalCollectionCount,
@@ -142,6 +141,15 @@ public class CollectionResponseDTO {
             case "ja" -> fallback(story.getTitleJa(), story.getTitleKo());
             case "zh" -> fallback(story.getTitleZh(), story.getTitleKo());
             default -> story.getTitleKo();
+        };
+    }
+
+    public static String resolveTopicTitle(Story story, String language) {
+        return switch (normalizeLanguage(language)) {
+            case "en" -> fallback(story.getTopicEn(), story.getTopicKo());
+            case "ja" -> fallback(story.getTopicJa(), story.getTopicKo());
+            case "zh" -> fallback(story.getTopicZh(), story.getTopicKo());
+            default -> story.getTopicKo();
         };
     }
 
