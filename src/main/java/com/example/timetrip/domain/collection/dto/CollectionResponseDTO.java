@@ -23,6 +23,7 @@ public class CollectionResponseDTO {
             Long storyId,
             Long spotId,
             String name,
+            String shortDescription,
             String type,
             Boolean isCharacter,
             String cardImageUrl,
@@ -76,10 +77,14 @@ public class CollectionResponseDTO {
             Long spotId,
             String spotName,
             String name,
+            String shortDescription,
             String type,
             Boolean isCharacter,
             String cardImageUrl,
             String detailImageUrl,
+            String location,
+            String period,
+            String mainFeature,
             String description,
             String sourceCredit,
             List<AudioFileResponse> audioFiles,
@@ -124,6 +129,42 @@ public class CollectionResponseDTO {
             case "ja" -> fallback(item.getDescriptionJp(), item.getDescriptionKo());
             case "zh" -> fallback(item.getDescriptionZh(), item.getDescriptionKo());
             default -> item.getDescriptionKo();
+        };
+    }
+
+    public static String resolveShortDescription(CollectionItem item, String language) {
+        return switch (normalizeLanguage(language)) {
+            case "en" -> fallback(item.getShortDescriptionEn(), fallback(item.getShortDescriptionKo(), item.getDescriptionKo()));
+            case "ja" -> fallback(item.getShortDescriptionJp(), fallback(item.getShortDescriptionKo(), item.getDescriptionKo()));
+            case "zh" -> fallback(item.getShortDescriptionZh(), fallback(item.getShortDescriptionKo(), item.getDescriptionKo()));
+            default -> fallback(item.getShortDescriptionKo(), item.getDescriptionKo());
+        };
+    }
+
+    public static String resolveLocation(CollectionItem item, String language) {
+        return switch (normalizeLanguage(language)) {
+            case "en" -> fallback(item.getLocationEn(), item.getLocationKo());
+            case "ja" -> fallback(item.getLocationJp(), item.getLocationKo());
+            case "zh" -> fallback(item.getLocationZh(), item.getLocationKo());
+            default -> item.getLocationKo();
+        };
+    }
+
+    public static String resolvePeriod(CollectionItem item, String language) {
+        return switch (normalizeLanguage(language)) {
+            case "en" -> fallback(item.getPeriodEn(), item.getPeriodKo());
+            case "ja" -> fallback(item.getPeriodJp(), item.getPeriodKo());
+            case "zh" -> fallback(item.getPeriodZh(), item.getPeriodKo());
+            default -> item.getPeriodKo();
+        };
+    }
+
+    public static String resolveMainFeature(CollectionItem item, String language) {
+        return switch (normalizeLanguage(language)) {
+            case "en" -> fallback(item.getMainFeatureEn(), fallback(item.getMainFeatureKo(), item.getDescriptionKo()));
+            case "ja" -> fallback(item.getMainFeatureJp(), fallback(item.getMainFeatureKo(), item.getDescriptionKo()));
+            case "zh" -> fallback(item.getMainFeatureZh(), fallback(item.getMainFeatureKo(), item.getDescriptionKo()));
+            default -> fallback(item.getMainFeatureKo(), item.getDescriptionKo());
         };
     }
 
