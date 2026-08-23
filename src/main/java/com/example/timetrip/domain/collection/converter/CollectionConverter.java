@@ -90,7 +90,8 @@ public class CollectionConverter {
     }
 
     public static CollectionResponseDTO.StoryTopicResponse toStoryTopicResponse(
-            Story story,
+            Story representativeStory,
+            List<Long> storyIds,
             int totalCollectionCount,
             int acquiredCollectionCount,
             String thumbnailUrl,
@@ -101,9 +102,8 @@ public class CollectionConverter {
                 : (int) Math.round(acquiredCollectionCount * 100.0 / totalCollectionCount);
 
         return new CollectionResponseDTO.StoryTopicResponse(
-                story.getId(),
-                story.getSpot().getId(),
-                CollectionResponseDTO.resolveStoryTitle(story, language),
+                storyIds,
+                CollectionResponseDTO.resolveTopicTitle(representativeStory, language),
                 encodeHttpUrl(thumbnailUrl),
                 totalCollectionCount,
                 acquiredCollectionCount,

@@ -6,7 +6,6 @@ import com.example.timetrip.domain.spot.exception.SpotErrorCode;
 import com.example.timetrip.domain.spot.exception.SpotException;
 import com.example.timetrip.domain.spot.repository.SpotRepository;
 import com.example.timetrip.domain.story.entity.Story;
-import com.example.timetrip.domain.story.repository.AudioFileRepository;
 import com.example.timetrip.domain.story.repository.StoryRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -21,7 +20,6 @@ public class SpotQueryServiceImpl implements SpotQueryService {
 
     private final SpotRepository spotRepository;
     private final StoryRepository storyRepository;
-    private final AudioFileRepository audioFileRepository;
 
     @Override
     public List<SpotResponseDTO.SpotResponse> getAll() {
@@ -39,14 +37,11 @@ public class SpotQueryServiceImpl implements SpotQueryService {
 
     private Story.StoryType resolveCurrentStoryType(Long spotId) {
         int currentMonth = LocalDate.now().getMonthValue();
-        List<Story> stories = audioFileRepository.findStoriesBySpotId(spotId);
-        if (stories.isEmpty()) {
-            stories = storyRepository.findBySpotIdWithSpot(spotId);
-        }
+        List<Story> stories = storyRepository.findBySpotIdWithSpot(spotId);
 
         Story.StoryType currentSpecialType = stories.stream()
                 .filter(story -> story.getStoryType() == Story.StoryType.SPECIAL)
-                .filter(story -> coversMonth(story, currentMonth))
+                .filter(story -> story.coversMonth(currentMonth))
                 .findFirst()
                 .map(Story::getStoryType)
                 .orElse(null);
@@ -59,15 +54,5 @@ public class SpotQueryServiceImpl implements SpotQueryService {
                 .findFirst()
                 .map(Story::getStoryType)
                 .orElse(null);
-    }
-
-    private boolean coversMonth(Story story, int month) {
-        if (story.getStoryType() == Story.StoryType.NORMAL) {
-            return true;
-        }
-        return story.getStartMonth() != null
-                && story.getEndMonth() != null
-                && story.getStartMonth() <= month
-                && month <= story.getEndMonth();
     }
 }

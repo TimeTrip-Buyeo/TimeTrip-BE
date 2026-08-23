@@ -25,6 +25,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -94,8 +95,12 @@ public class CollectionQueryServiceImpl implements CollectionQueryService {
                 user.getId(), itemsByStoryId.values().stream().flatMap(List::stream).toList()
         );
 
-        List<CollectionResponseDTO.StoryTopicResponse> topics = stories.stream()
-                .map(story -> toStoryTopicResponse(story, itemsByStoryId.getOrDefault(story.getId(), List.of()), acquiredAtByItemId, language))
+        // 여러 스팟의 story가 같은 대주제(topic)를 공유하므로, topic 단위로 묶어서 하나의 카드로 노출한다.
+        Map<String, List<Story>> storiesByTopic = stories.stream()
+                .collect(Collectors.groupingBy(this::topicKey, LinkedHashMap::new, Collectors.toList()));
+
+        List<CollectionResponseDTO.StoryTopicResponse> topics = storiesByTopic.values().stream()
+                .map(topicStories -> toStoryTopicResponse(topicStories, itemsByStoryId, acquiredAtByItemId, language))
                 .toList();
 
         return new CollectionResponseDTO.StoryTopicListResponse(topics);
@@ -116,23 +121,21 @@ public class CollectionQueryServiceImpl implements CollectionQueryService {
                 .map(UserCollection::getAcquiredAt)
                 .orElseThrow(() -> new CollectionException(CollectionErrorCode.COLLECTION_ITEM_NOT_ACQUIRED));
 
-        List<AudioFile> audioFiles = audioFileRepository.findAllByStoryIdAndOptionalSpotIdOrderByLanguageAsc(
-                item.getStory().getId(),
-                item.getSpot().getId()
-        );
-        if (audioFiles.isEmpty()) {
-            audioFiles = audioFileRepository.findAllByStoryIdOrderByLanguageAsc(item.getStory().getId());
-        }
+        List<AudioFile> audioFiles = audioFileRepository.findAllByStoryIdOrderByLanguageAsc(item.getStory().getId());
 
         return CollectionConverter.toCollectionItemDetailResponse(item, audioFiles, acquiredAt, language);
     }
 
     private CollectionResponseDTO.StoryTopicResponse toStoryTopicResponse(
-            Story story,
-            List<CollectionItem> items,
+            List<Story> topicStories,
+            Map<Long, List<CollectionItem>> itemsByStoryId,
             Map<Long, LocalDateTime> acquiredAtByItemId,
             String language
     ) {
+        List<CollectionItem> items = topicStories.stream()
+                .flatMap(story -> itemsByStoryId.getOrDefault(story.getId(), List.of()).stream())
+                .toList();
+
         List<CollectionItem> acquiredItems = items.stream()
                 .filter(item -> acquiredAtByItemId.containsKey(item.getId()))
                 .toList();
@@ -142,9 +145,18 @@ public class CollectionQueryServiceImpl implements CollectionQueryService {
                 .findFirst()
                 .orElse(null);
 
+        List<Long> storyIds = topicStories.stream().map(Story::getId).toList();
+
         return CollectionConverter.toStoryTopicResponse(
-                story, items.size(), acquiredItems.size(), thumbnailUrl, language
+                topicStories.get(0), storyIds, items.size(), acquiredItems.size(), thumbnailUrl, language
         );
+    }
+
+    // topicKo가 비어있는 story는 아직 대주제가 배정되지 않은 것이므로 story 단위로 각자 별도 카드로 노출한다.
+    private String topicKey(Story story) {
+        return story.getTopicKo() != null && !story.getTopicKo().isBlank()
+                ? story.getTopicKo()
+                : "story-" + story.getId();
     }
 
     private Map<Long, List<CollectionItem>> findItemsByStoryId(List<Story> stories) {

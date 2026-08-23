@@ -4,7 +4,6 @@ import com.example.timetrip.domain.spot.dto.SpotResponseDTO;
 import com.example.timetrip.domain.spot.entity.Spot;
 import com.example.timetrip.domain.spot.repository.SpotRepository;
 import com.example.timetrip.domain.story.entity.Story;
-import com.example.timetrip.domain.story.repository.AudioFileRepository;
 import com.example.timetrip.domain.story.repository.StoryRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -26,8 +25,6 @@ class SpotQueryServiceImplTest {
     private SpotRepository spotRepository;
     @Mock
     private StoryRepository storyRepository;
-    @Mock
-    private AudioFileRepository audioFileRepository;
 
     @InjectMocks
     private SpotQueryServiceImpl spotQueryService;
@@ -36,7 +33,7 @@ class SpotQueryServiceImplTest {
     void getById_returnsSpecialWhenCurrentSpecialGuideExists() {
         Spot spot = spot();
         when(spotRepository.findById(1L)).thenReturn(Optional.of(spot));
-        when(audioFileRepository.findStoriesBySpotId(1L))
+        when(storyRepository.findBySpotIdWithSpot(1L))
                 .thenReturn(List.of(normalStory(1L), specialStory(2L, 1, 12)));
 
         SpotResponseDTO.SpotDetailResponse response = spotQueryService.getById(1L);
@@ -49,25 +46,12 @@ class SpotQueryServiceImplTest {
         Spot spot = spot();
         int inactiveSpecialMonth = nextMonth();
         when(spotRepository.findById(1L)).thenReturn(Optional.of(spot));
-        when(audioFileRepository.findStoriesBySpotId(1L))
+        when(storyRepository.findBySpotIdWithSpot(1L))
                 .thenReturn(List.of(normalStory(1L), specialStory(2L, inactiveSpecialMonth, inactiveSpecialMonth)));
 
         SpotResponseDTO.SpotDetailResponse response = spotQueryService.getById(1L);
 
         assertThat(response.currentStoryType()).isEqualTo(Story.StoryType.NORMAL);
-    }
-
-    @Test
-    void getById_usesStorySpotFallbackBeforeAudioFileSpotMigration() {
-        Spot spot = spot();
-        when(spotRepository.findById(1L)).thenReturn(Optional.of(spot));
-        when(audioFileRepository.findStoriesBySpotId(1L)).thenReturn(List.of());
-        when(storyRepository.findBySpotIdWithSpot(1L))
-                .thenReturn(List.of(specialStory(2L, 1, 12)));
-
-        SpotResponseDTO.SpotDetailResponse response = spotQueryService.getById(1L);
-
-        assertThat(response.currentStoryType()).isEqualTo(Story.StoryType.SPECIAL);
     }
 
     private Spot spot() {

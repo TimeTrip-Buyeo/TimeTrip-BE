@@ -72,13 +72,13 @@ class CollectionQueryServiceImplTest {
 
         assertThat(response.stories()).hasSize(2);
         CollectionResponseDTO.StoryTopicResponse topic1 = response.stories().get(0);
-        assertThat(topic1.storyId()).isEqualTo(1L);
+        assertThat(topic1.storyIds()).containsExactly(1L);
         assertThat(topic1.totalCollectionCount()).isEqualTo(2);
         assertThat(topic1.acquiredCollectionCount()).isEqualTo(1);
         assertThat(topic1.thumbnailUrl()).isEqualTo("card1.png");
 
         CollectionResponseDTO.StoryTopicResponse topic2 = response.stories().get(1);
-        assertThat(topic2.storyId()).isEqualTo(2L);
+        assertThat(topic2.storyIds()).containsExactly(2L);
         assertThat(topic2.totalCollectionCount()).isEqualTo(1);
         assertThat(topic2.acquiredCollectionCount()).isEqualTo(0);
         assertThat(topic2.thumbnailUrl()).isNull();
@@ -116,14 +116,14 @@ class CollectionQueryServiceImplTest {
                 collectionQueryService.getStoryTopics(user, null, null, "ko");
 
         CollectionResponseDTO.StoryTopicResponse topic1 = response.stories().get(0);
-        assertThat(topic1.storyId()).isEqualTo(1L);
+        assertThat(topic1.storyIds()).containsExactly(1L);
         assertThat(topic1.totalCollectionCount()).isEqualTo(2);
         assertThat(topic1.acquiredCollectionCount()).isEqualTo(1);
         // story1 소속 아이템은 [A(id10), C(id30)] 순서 유지, 그 중 획득한 건 C뿐이므로 썸네일은 C
         assertThat(topic1.thumbnailUrl()).isEqualTo("C.png");
 
         CollectionResponseDTO.StoryTopicResponse topic2 = response.stories().get(1);
-        assertThat(topic2.storyId()).isEqualTo(2L);
+        assertThat(topic2.storyIds()).containsExactly(2L);
         assertThat(topic2.totalCollectionCount()).isEqualTo(2);
         assertThat(topic2.acquiredCollectionCount()).isEqualTo(1);
         // story2 소속 아이템은 [B(id20), D(id40)] 순서 유지, 그 중 획득한 건 B뿐이므로 썸네일은 B
@@ -142,8 +142,50 @@ class CollectionQueryServiceImplTest {
         verify(userCollectionRepository, never()).findAllByUserIdAndCollectionItemIdIn(anyLong(), anyList());
     }
 
+    @Test
+    void getStoryTopics_groupsStoriesSharingSameTopicKo_intoSingleTopicCard() {
+        Story story1 = story(1L, "1~2월 왕실의례, 사찰 창건");
+        Story story2 = story(2L, "1~2월 왕실의례, 사찰 창건");
+        Story story3 = story(3L, null);
+        when(storyRepository.findAllByOrderByIdAsc()).thenReturn(List.of(story1, story2, story3));
+
+        CollectionItem item1 = collectionItem(11L, story1, "card1.png");
+        CollectionItem item2 = collectionItem(21L, story2, "card2.png");
+        CollectionItem item3 = collectionItem(31L, story3, "card3.png");
+        when(collectionItemRepository.findAllByStoryIdInOrderByIdAsc(List.of(1L, 2L, 3L)))
+                .thenReturn(List.of(item1, item2, item3));
+
+        when(userCollectionRepository.findAllByUserIdAndCollectionItemIdIn(1L, List.of(11L, 21L, 31L)))
+                .thenReturn(List.of(acquired(item1)));
+
+        CollectionResponseDTO.StoryTopicListResponse response =
+                collectionQueryService.getStoryTopics(user, null, null, "ko");
+
+        // topicKo가 같은 story1/story2는 카드 1개로 묶이고, totalCollectionCount/acquiredCollectionCount는 합산된다.
+        assertThat(response.stories()).hasSize(2);
+
+        CollectionResponseDTO.StoryTopicResponse groupedTopic = response.stories().get(0);
+        assertThat(groupedTopic.storyIds()).containsExactly(1L, 2L);
+        assertThat(groupedTopic.title()).isEqualTo("1~2월 왕실의례, 사찰 창건");
+        assertThat(groupedTopic.totalCollectionCount()).isEqualTo(2);
+        assertThat(groupedTopic.acquiredCollectionCount()).isEqualTo(1);
+        assertThat(groupedTopic.thumbnailUrl()).isEqualTo("card1.png");
+
+        // topicKo가 없는 story3는 자기 자신만으로 별도 카드가 되고, title은 자기 자신의 titleKo로 폴백한다.
+        CollectionResponseDTO.StoryTopicResponse ungroupedTopic = response.stories().get(1);
+        assertThat(ungroupedTopic.storyIds()).containsExactly(3L);
+        assertThat(ungroupedTopic.title()).isEqualTo("스토리3");
+        assertThat(ungroupedTopic.totalCollectionCount()).isEqualTo(1);
+        assertThat(ungroupedTopic.acquiredCollectionCount()).isEqualTo(0);
+    }
+
     private Story story(Long id) {
-        return Story.builder().id(id).spot(spot).storyType(Story.StoryType.NORMAL).titleKo("스토리" + id).build();
+        return story(id, null);
+    }
+
+    private Story story(Long id, String topicKo) {
+        return Story.builder().id(id).spot(spot).storyType(Story.StoryType.NORMAL)
+                .titleKo("스토리" + id).topicKo(topicKo).build();
     }
 
     private CollectionItem collectionItem(Long id, Story story, String cardImageUrl) {

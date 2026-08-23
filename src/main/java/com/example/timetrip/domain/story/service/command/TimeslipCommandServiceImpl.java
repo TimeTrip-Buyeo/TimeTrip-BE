@@ -9,7 +9,6 @@ import com.example.timetrip.domain.story.exception.StoryErrorCode;
 import com.example.timetrip.domain.story.exception.StoryException;
 import com.example.timetrip.domain.story.exception.TimeslipErrorCode;
 import com.example.timetrip.domain.story.exception.TimeslipException;
-import com.example.timetrip.domain.story.repository.AudioFileRepository;
 import com.example.timetrip.domain.story.repository.StoryRepository;
 import com.example.timetrip.domain.story.repository.TimeslipPhotoRepository;
 import com.example.timetrip.domain.user.entity.User;
@@ -20,14 +19,12 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
-import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
 public class TimeslipCommandServiceImpl implements TimeslipCommandService {
 
     private final StoryRepository storyRepository;
-    private final AudioFileRepository audioFileRepository;
     private final TimeslipPhotoRepository timeslipPhotoRepository;
     private final FileStorageService fileStorageService;
 
@@ -39,7 +36,7 @@ public class TimeslipCommandServiceImpl implements TimeslipCommandService {
         Story story = storyRepository.findById(request.storyId())
                 .orElseThrow(() -> new StoryException(StoryErrorCode.STORY_NOT_FOUND));
 
-        if (!supportsSpot(story, request.spotId())) {
+        if (!story.getSpot().getId().equals(request.spotId())) {
             throw new StoryException(StoryErrorCode.STORY_NOT_FOUND);
         }
 
@@ -63,15 +60,6 @@ public class TimeslipCommandServiceImpl implements TimeslipCommandService {
             fileStorageService.deleteTimeslipPhoto(resultPhotoUrl);
             throw e;
         }
-    }
-
-    private boolean supportsSpot(Story story, Long spotId) {
-        if (story.getSpot().getId().equals(spotId)) {
-            return true;
-        }
-        return !Optional.ofNullable(audioFileRepository.findAllByStoryIdAndOptionalSpotIdOrderByLanguageAsc(story.getId(), spotId))
-                .orElseGet(java.util.List::of)
-                .isEmpty();
     }
 
     private void validatePhotoFile(MultipartFile photo) {

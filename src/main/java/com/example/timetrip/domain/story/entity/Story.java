@@ -40,6 +40,19 @@ public class Story {
     @Column(length = 200)
     private String titleZh;
 
+    // 여러 스팟의 story를 하나로 묶어 도감 주제 목록에서 보여주기 위한 대주제명.
+    @Column(length = 200)
+    private String topicKo;
+
+    @Column(length = 200)
+    private String topicEn;
+
+    @Column(length = 200)
+    private String topicJa;
+
+    @Column(length = 200)
+    private String topicZh;
+
     @Column(columnDefinition = "TEXT")
     private String contentKo;
 
