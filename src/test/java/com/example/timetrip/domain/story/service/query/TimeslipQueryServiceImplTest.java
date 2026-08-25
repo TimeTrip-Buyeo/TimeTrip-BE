@@ -196,6 +196,7 @@ class TimeslipQueryServiceImplTest {
         Story normal = story(200L, Story.StoryType.NORMAL, null, null);
         when(storyRepository.findAllBySpotIdAndStoryTypeOrderByIdAsc(10L, Story.StoryType.NORMAL))
                 .thenReturn(List.of(normal));
+        when(audioFileRepository.findAllByStoryIdOrderByLanguageAsc(200L)).thenReturn(List.of());
         when(odiiAudioGuideQueryService.findNearbyStories(spot.getLatitude(), spot.getLongitude(), 500, 10, "zh"))
                 .thenReturn(List.of(
                         odiiCandidate("먼 후보", "https://example.com/far.mp3", 200.0),
@@ -210,8 +211,7 @@ class TimeslipQueryServiceImplTest {
         assertThat(response.language()).isEqualTo("zh");
         assertThat(response.title()).isEqualTo("가까운 후보");
         assertThat(response.filePath()).isEqualTo("https://example.com/near.mp3");
-        assertThat(response.availableLanguages()).containsExactly("zh");
-        verify(audioFileRepository, never()).findAllByStoryIdOrderByLanguageAsc(200L);
+        assertThat(response.availableLanguages()).containsExactly("ko", "en", "ja", "zh");
     }
 
     @Test
@@ -230,8 +230,6 @@ class TimeslipQueryServiceImplTest {
         AudioFile ko = audioFile(300L, normal, "ko");
         when(storyRepository.findAllBySpotIdAndStoryTypeOrderByIdAsc(10L, Story.StoryType.NORMAL))
                 .thenReturn(List.of(normal));
-        when(odiiAudioGuideQueryService.findNearbyStories(spot.getLatitude(), spot.getLongitude(), 500, 10, "en"))
-                .thenReturn(List.of());
         when(audioFileRepository.findAllByStoryIdOrderByLanguageAsc(200L)).thenReturn(List.of(ko));
 
         TimeslipResponseDTO.AudioGuideResponse response =
@@ -239,16 +237,15 @@ class TimeslipQueryServiceImplTest {
 
         assertThat(response.language()).isEqualTo("ko");
         assertThat(response.availableLanguages()).containsExactly("ko");
+        verify(odiiAudioGuideQueryService, never()).findNearbyStories(spot.getLatitude(), spot.getLongitude(), 500, 10, "en");
     }
 
     @Test
-    void getNormalAudioGuideBySpotId_fallsBackToDbWhenOdiiFails() {
+    void getNormalAudioGuideBySpotId_returnsDbAudioGuideWithoutCallingOdii() {
         Story normal = story(200L, Story.StoryType.NORMAL, null, null);
         AudioFile ko = audioFile(300L, normal, "ko");
         when(storyRepository.findAllBySpotIdAndStoryTypeOrderByIdAsc(10L, Story.StoryType.NORMAL))
                 .thenReturn(List.of(normal));
-        when(odiiAudioGuideQueryService.findNearbyStories(spot.getLatitude(), spot.getLongitude(), 500, 10, "ko"))
-                .thenThrow(new IllegalStateException("Odii failed"));
         when(audioFileRepository.findAllByStoryIdOrderByLanguageAsc(200L)).thenReturn(List.of(ko));
 
         TimeslipResponseDTO.AudioGuideResponse response =
@@ -256,6 +253,21 @@ class TimeslipQueryServiceImplTest {
 
         assertThat(response.audioGuideId()).isEqualTo(300L);
         assertThat(response.filePath()).isEqualTo("audio300.mp3");
+        verify(odiiAudioGuideQueryService, never()).findNearbyStories(spot.getLatitude(), spot.getLongitude(), 500, 10, "ko");
+    }
+
+    @Test
+    void getNormalAudioGuideBySpotId_throwsWhenNeitherDbNorOdiiHasAudio() {
+        Story normal = story(200L, Story.StoryType.NORMAL, null, null);
+        when(storyRepository.findAllBySpotIdAndStoryTypeOrderByIdAsc(10L, Story.StoryType.NORMAL))
+                .thenReturn(List.of(normal));
+        when(audioFileRepository.findAllByStoryIdOrderByLanguageAsc(200L)).thenReturn(List.of());
+        when(odiiAudioGuideQueryService.findNearbyStories(spot.getLatitude(), spot.getLongitude(), 500, 10, "ko"))
+                .thenReturn(List.of());
+
+        assertThatThrownBy(() -> timeslipQueryService.getNormalAudioGuideBySpotId(10L, "ko"))
+                .isInstanceOf(AudioException.class)
+                .hasFieldOrPropertyWithValue("baseErrorCode", AudioErrorCode.AUDIO_NOT_FOUND);
     }
 
     @Test

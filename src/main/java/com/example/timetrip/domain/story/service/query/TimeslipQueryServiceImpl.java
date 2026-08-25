@@ -95,8 +95,13 @@ public class TimeslipQueryServiceImpl implements TimeslipQueryService {
                 .findFirst()
                 .orElseThrow(() -> new AudioException(AudioErrorCode.AUDIO_NOT_FOUND));
 
+        List<AudioFile> dbAudioFiles = audioFileRepository.findAllByStoryIdOrderByLanguageAsc(normalStory.getId());
+        if (!dbAudioFiles.isEmpty()) {
+            return toAudioGuideResponse(normalStory, dbAudioFiles, language);
+        }
+
         return findOdiiNormalAudioGuide(normalStory, language)
-                .orElseGet(() -> toAudioGuideResponse(normalStory, language));
+                .orElseThrow(() -> new AudioException(AudioErrorCode.AUDIO_NOT_FOUND));
     }
 
     @Override
@@ -134,6 +139,14 @@ public class TimeslipQueryServiceImpl implements TimeslipQueryService {
             throw new AudioException(AudioErrorCode.AUDIO_NOT_FOUND);
         }
 
+        return toAudioGuideResponse(story, audioFiles, language);
+    }
+
+    private TimeslipResponseDTO.AudioGuideResponse toAudioGuideResponse(
+            Story story,
+            List<AudioFile> audioFiles,
+            String language
+    ) {
         AudioFile matched = matchLanguage(audioFiles, language);
         List<String> availableLanguages = audioFiles.stream().map(AudioFile::getLanguage).toList();
 
@@ -185,7 +198,7 @@ public class TimeslipQueryServiceImpl implements TimeslipQueryService {
                 MediaUrlUtils.encodeHttpUrl(candidate.audioUrl()),
                 candidate.durationSec(),
                 candidate.script(),
-                List.of(language)
+                List.of("ko", "en", "ja", "zh")
         );
     }
 
