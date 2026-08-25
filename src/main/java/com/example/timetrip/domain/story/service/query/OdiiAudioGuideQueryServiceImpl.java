@@ -19,6 +19,7 @@ import java.util.List;
 public class OdiiAudioGuideQueryServiceImpl implements OdiiAudioGuideQueryService {
 
     private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(10);
+    private static final String DEFAULT_LANGUAGE = "ko";
 
     private final OpenApiWebClient openApiWebClient;
     private final ObjectMapper objectMapper = new ObjectMapper();
@@ -27,13 +28,15 @@ public class OdiiAudioGuideQueryServiceImpl implements OdiiAudioGuideQueryServic
     private String serviceKey;
 
     @Override
-    public List<OdiiAudioGuideCandidate> findNearbyKoreanStories(
+    public List<OdiiAudioGuideCandidate> findNearbyStories(
             double latitude,
             double longitude,
             int radiusMeters,
-            int numOfRows
+            int numOfRows,
+            String language
     ) {
         String encodedServiceKey = URLEncoder.encode(serviceKey, StandardCharsets.UTF_8);
+        String odiiLanguageCode = toOdiiLanguageCode(language);
 
         String body = openApiWebClient.getOdiiWebClient().get()
                 .uri(uriBuilder -> uriBuilder
@@ -42,7 +45,7 @@ public class OdiiAudioGuideQueryServiceImpl implements OdiiAudioGuideQueryServic
                         .queryParam("MobileOS", "AND")
                         .queryParam("MobileApp", "TimeTrip")
                         .queryParam("_type", "json")
-                        .queryParam("langCode", "ko")
+                        .queryParam("langCode", odiiLanguageCode)
                         .queryParam("mapX", longitude)
                         .queryParam("mapY", latitude)
                         .queryParam("radius", radiusMeters)
@@ -65,6 +68,18 @@ public class OdiiAudioGuideQueryServiceImpl implements OdiiAudioGuideQueryServic
             addIfValid(candidates, item);
         }
         return candidates;
+    }
+
+    private String toOdiiLanguageCode(String language) {
+        if (language == null || language.isBlank()) {
+            return DEFAULT_LANGUAGE;
+        }
+        String normalized = language.toLowerCase();
+        return switch (normalized) {
+            case "ko", "en", "ja" -> normalized;
+            case "zh", "cn1" -> "cn1";
+            default -> DEFAULT_LANGUAGE;
+        };
     }
 
     private void addIfValid(List<OdiiAudioGuideCandidate> candidates, JsonNode item) {
