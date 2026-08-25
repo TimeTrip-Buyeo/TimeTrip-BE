@@ -117,8 +117,8 @@ public OAuth2UserInfo fetchUserInfo(User.Provider provider, String accessToken) 
 - 인증 필요
 - Request Body: 없음
 - Response: `result: null`
-- 소프트 삭제(`deletedAt` 기록) + 로그아웃 처리(액세스토큰 블랙리스트, 리프레시토큰 삭제)
-- 같은 소셜 계정으로 재로그인하면 탈퇴 취소(`reactivate()`) 후 계정이 복구됨 (완전 삭제 아님)
+- 처리 순서: (카카오 계정이면) `SocialLoginClient.unlinkKakao()`로 카카오 앱 연동 해제 → 유저가 남긴 콘텐츠(콜라주/셀피/타임슬립 사진, 도감 진행상황) 및 연결된 S3 파일 삭제(`UserWithdrawalCleanupService`) → **`User` row 완전 삭제(하드 딜리트)** → 로그아웃 처리(액세스토큰 블랙리스트, 리프레시토큰 삭제)
+- 같은 소셜 계정으로 재로그인하면 완전히 새 계정(새 PK)이 생성됩니다. 탈퇴 전 계정 복구/재활성화 기능은 없습니다.
 
 ### whitelist 외 인증 필요 여부 요약
 `SecurityConfig`의 WHITELIST(인증 불요): `/swagger-ui/**`, `/v3/api-docs/**`, `/swagger-ui.html`, `/auth/token/reissue`, `/users/kakao`, `/users/google`, `/users/dev`(개발 환경에서만 실제로 존재), 그리고 GET `/api/spots`, `/api/spots/*`, `/api/spots/*/stories`, `/api/spots/*/story`, `/api/stories/*/audio-guide`. 그 외 모든 요청은 `Authorization: Bearer <accessToken>` 필요.
@@ -293,7 +293,6 @@ public User saveOrUpdate(OAuth2UserInfo userInfo, User.Provider provider) {
             .map(user -> {
                 user.updateProfile(userInfo.getNickname(), userInfo.getProfileImageUrl());
                 user.updateLastLoginAt();
-                user.reactivate();   // 탈퇴했던 계정이면 복구
                 return user;
             })
             .orElseGet(() -> userRepository.save(User.builder()
@@ -307,8 +306,8 @@ public User saveOrUpdate(OAuth2UserInfo userInfo, User.Provider provider) {
                     .build()));
 }
 ```
-- 기존 회원(같은 provider + providerId)이면 닉네임/프로필이미지를 **카카오/구글 최신 정보로 매번 덮어씀** + `lastLoginAt` 갱신 + (탈퇴 상태였다면) 복구.
-- 신규면 자동 생성. `language` 기본값 `"ko"` 고정.
+- 기존 회원(같은 provider + providerId)이면 닉네임/프로필이미지를 **카카오/구글 최신 정보로 매번 덮어씀** + `lastLoginAt` 갱신.
+- 신규면 자동 생성. `language` 기본값 `"ko"` 고정. 탈퇴한 계정은 row 자체가 삭제되므로 재로그인 시 항상 이 "신규" 분기를 탑니다.
 - 신규가입과 기존로그인을 응답으로 구분할 방법이 없습니다 (`LoginResponse`에 `isNewUser` 같은 플래그 없음, **확인 필요/추가 요청 가능 지점**).
 
 ### 8.2 User 엔티티 필드 (`domain/user/entity/User.java`)
@@ -322,7 +321,6 @@ public User saveOrUpdate(OAuth2UserInfo userInfo, User.Provider provider) {
 | `lastLoginAt` | LocalDateTime | 최근 로그인 일시 |
 | `provider` | Enum(`KAKAO`,`GOOGLE`) | 소셜 provider |
 | `providerId` | String(100) | 소셜 서비스의 고유 사용자 ID |
-| `deletedAt` | LocalDateTime | 소프트 삭제 시각 (탈퇴 시 기록, null이면 정상 계정) |
 
 ### 8.3 프론트가 실제로 받을 수 있는 필드 (API 응답 기준)
 - **로그인 응답(`LoginResponse`)**: `accessToken`, `refreshToken` — **user 정보(닉네임/프로필이미지 등)는 로그인 응답에 전혀 포함되지 않습니다.** 로그인 직후 사용자 정보가 필요하면 별도로 `GET /users`를 호출해야 합니다.

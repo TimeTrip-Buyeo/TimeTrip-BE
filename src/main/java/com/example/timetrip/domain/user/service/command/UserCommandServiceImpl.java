@@ -38,12 +38,6 @@ public class UserCommandServiceImpl implements UserCommandService {
     public User saveOrUpdate(OAuth2UserInfo userInfo, User.Provider provider) {
         return userRepository.findByProviderAndProviderId(provider, userInfo.getProviderId())
                 .map(user -> {
-                    if (user.isWithdrawn()) {
-                        if (!user.isReactivatable()) {
-                            throw new UserException(UserErrorCode.WITHDRAWAL_GRACE_PERIOD_EXPIRED);
-                        }
-                        user.reactivate();
-                    }
                     user.updateProfile(userInfo.getNickname(), userInfo.getProfileImageUrl());
                     user.updateLastLoginAt();
                     return user;
@@ -121,7 +115,7 @@ public class UserCommandServiceImpl implements UserCommandService {
         }
 
         userWithdrawalCleanupService.deleteUserContent(userId);
-        user.withdraw();
+        userRepository.delete(user);
         logout(userId, accessToken);
     }
 }

@@ -67,7 +67,7 @@ public class UserController {
         return ApiResponse.onSuccess(UserConverter.toUserInfoResponse(user));
     }
 
-    @Operation(summary = "회원 탈퇴", description = "계정을 소프트 삭제(deletedAt 기록)하고 토큰을 무효화합니다.",
+    @Operation(summary = "회원 탈퇴", description = "계정과 연관 데이터를 즉시 완전 삭제하고 토큰을 무효화합니다.",
             security = @SecurityRequirement(name = "bearerAuth"))
     @DeleteMapping("/users")
     public ApiResponse<Void> withdraw(@CurrentUser User user, HttpServletRequest request) {
