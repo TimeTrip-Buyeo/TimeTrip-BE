@@ -33,6 +33,8 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -50,12 +52,18 @@ class TimeslipQueryServiceImplTest {
     private TimeslipPhotoRepository timeslipPhotoRepository;
     @Mock
     private FileStorageService fileStorageService;
+    @Mock
+    private OdiiAudioGuideQueryService odiiAudioGuideQueryService;
 
     @InjectMocks
     private TimeslipQueryServiceImpl timeslipQueryService;
 
     private final User user = User.builder().id(1L).language("ko").build();
-    private final Spot spot = Spot.builder().id(10L).nameKo("부소산성").build();
+    private final Spot spot = Spot.builder()
+            .id(10L)
+            .nameKo("부소산성")
+            .location(Spot.toPoint(36.2819, 126.9121))
+            .build();
 
     @Test
     void getTimeslipOverlay_success_returnsOverlayWithAcquiredFlag() {
@@ -184,19 +192,26 @@ class TimeslipQueryServiceImplTest {
     }
 
     @Test
-    void getNormalAudioGuideBySpotId_success_returnsNormalStoryAudioGuide() {
+    void getNormalAudioGuideBySpotId_success_returnsOdiiAudioGuide() {
         Story normal = story(200L, Story.StoryType.NORMAL, null, null);
-        AudioFile audioFile = audioFile(300L, normal, "ko");
         when(storyRepository.findAllBySpotIdAndStoryTypeOrderByIdAsc(10L, Story.StoryType.NORMAL))
                 .thenReturn(List.of(normal));
-        when(audioFileRepository.findAllByStoryIdOrderByLanguageAsc(200L)).thenReturn(List.of(audioFile));
+        when(odiiAudioGuideQueryService.findNearbyStories(spot.getLatitude(), spot.getLongitude(), 500, 10, "zh"))
+                .thenReturn(List.of(
+                        odiiCandidate("먼 후보", "https://example.com/far.mp3", 200.0),
+                        odiiCandidate("가까운 후보", "https://example.com/near.mp3", 20.0)
+                ));
 
         TimeslipResponseDTO.AudioGuideResponse response =
-                timeslipQueryService.getNormalAudioGuideBySpotId(10L, "ko");
+                timeslipQueryService.getNormalAudioGuideBySpotId(10L, "zh");
 
         assertThat(response.storyId()).isEqualTo(200L);
-        assertThat(response.audioGuideId()).isEqualTo(300L);
-        assertThat(response.title()).isEqualTo("스토리200");
+        assertThat(response.audioGuideId()).isNull();
+        assertThat(response.language()).isEqualTo("zh");
+        assertThat(response.title()).isEqualTo("가까운 후보");
+        assertThat(response.filePath()).isEqualTo("https://example.com/near.mp3");
+        assertThat(response.availableLanguages()).containsExactly("zh");
+        verify(audioFileRepository, never()).findAllByStoryIdOrderByLanguageAsc(200L);
     }
 
     @Test
@@ -215,6 +230,8 @@ class TimeslipQueryServiceImplTest {
         AudioFile ko = audioFile(300L, normal, "ko");
         when(storyRepository.findAllBySpotIdAndStoryTypeOrderByIdAsc(10L, Story.StoryType.NORMAL))
                 .thenReturn(List.of(normal));
+        when(odiiAudioGuideQueryService.findNearbyStories(spot.getLatitude(), spot.getLongitude(), 500, 10, "en"))
+                .thenReturn(List.of());
         when(audioFileRepository.findAllByStoryIdOrderByLanguageAsc(200L)).thenReturn(List.of(ko));
 
         TimeslipResponseDTO.AudioGuideResponse response =
@@ -222,6 +239,23 @@ class TimeslipQueryServiceImplTest {
 
         assertThat(response.language()).isEqualTo("ko");
         assertThat(response.availableLanguages()).containsExactly("ko");
+    }
+
+    @Test
+    void getNormalAudioGuideBySpotId_fallsBackToDbWhenOdiiFails() {
+        Story normal = story(200L, Story.StoryType.NORMAL, null, null);
+        AudioFile ko = audioFile(300L, normal, "ko");
+        when(storyRepository.findAllBySpotIdAndStoryTypeOrderByIdAsc(10L, Story.StoryType.NORMAL))
+                .thenReturn(List.of(normal));
+        when(odiiAudioGuideQueryService.findNearbyStories(spot.getLatitude(), spot.getLongitude(), 500, 10, "ko"))
+                .thenThrow(new IllegalStateException("Odii failed"));
+        when(audioFileRepository.findAllByStoryIdOrderByLanguageAsc(200L)).thenReturn(List.of(ko));
+
+        TimeslipResponseDTO.AudioGuideResponse response =
+                timeslipQueryService.getNormalAudioGuideBySpotId(10L, "ko");
+
+        assertThat(response.audioGuideId()).isEqualTo(300L);
+        assertThat(response.filePath()).isEqualTo("audio300.mp3");
     }
 
     @Test
@@ -280,5 +314,20 @@ class TimeslipQueryServiceImplTest {
                 .language(language)
                 .durationSec(90)
                 .build();
+    }
+
+    private OdiiAudioGuideQueryService.OdiiAudioGuideCandidate odiiCandidate(
+            String title,
+            String audioUrl,
+            Double distanceMeters
+    ) {
+        return new OdiiAudioGuideQueryService.OdiiAudioGuideCandidate(
+                "odii-" + title,
+                title,
+                title + " 스크립트",
+                audioUrl,
+                120,
+                distanceMeters
+        );
     }
 }

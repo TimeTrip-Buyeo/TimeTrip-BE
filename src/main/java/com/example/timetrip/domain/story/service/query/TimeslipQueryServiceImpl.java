@@ -1,5 +1,6 @@
 package com.example.timetrip.domain.story.service.query;
 
+import com.example.timetrip.domain.collection.dto.CollectionResponseDTO;
 import com.example.timetrip.domain.collection.entity.CollectionItem;
 import com.example.timetrip.domain.collection.repository.CollectionItemRepository;
 import com.example.timetrip.domain.collection.repository.UserCollectionRepository;
@@ -19,7 +20,9 @@ import com.example.timetrip.domain.story.repository.StoryRepository;
 import com.example.timetrip.domain.story.repository.TimeslipPhotoRepository;
 import com.example.timetrip.domain.user.entity.User;
 import com.example.timetrip.global.storage.FileStorageService;
+import com.example.timetrip.global.util.MediaUrlUtils;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,7 +35,11 @@ import java.util.Optional;
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
+@Slf4j
 public class TimeslipQueryServiceImpl implements TimeslipQueryService {
+
+    private static final int ODII_NORMAL_RADIUS_METERS = 500;
+    private static final int ODII_NORMAL_NUM_OF_ROWS = 10;
 
     private final StoryRepository storyRepository;
     private final CollectionItemRepository collectionItemRepository;
@@ -40,6 +47,7 @@ public class TimeslipQueryServiceImpl implements TimeslipQueryService {
     private final AudioFileRepository audioFileRepository;
     private final TimeslipPhotoRepository timeslipPhotoRepository;
     private final FileStorageService fileStorageService;
+    private final OdiiAudioGuideQueryService odiiAudioGuideQueryService;
 
     @Override
     public TimeslipResponseDTO.TimeslipOverlayResponse getTimeslipOverlay(
@@ -87,7 +95,8 @@ public class TimeslipQueryServiceImpl implements TimeslipQueryService {
                 .findFirst()
                 .orElseThrow(() -> new AudioException(AudioErrorCode.AUDIO_NOT_FOUND));
 
-        return toAudioGuideResponse(normalStory, language);
+        return findOdiiNormalAudioGuide(normalStory, language)
+                .orElseGet(() -> toAudioGuideResponse(normalStory, language));
     }
 
     @Override
@@ -129,6 +138,55 @@ public class TimeslipQueryServiceImpl implements TimeslipQueryService {
         List<String> availableLanguages = audioFiles.stream().map(AudioFile::getLanguage).toList();
 
         return TimeslipConverter.toAudioGuideResponse(matched, story, availableLanguages, language);
+    }
+
+    private Optional<TimeslipResponseDTO.AudioGuideResponse> findOdiiNormalAudioGuide(Story normalStory, String language) {
+        if (normalStory.getSpot() == null || normalStory.getSpot().getLocation() == null) {
+            return Optional.empty();
+        }
+
+        String normalizedLanguage = CollectionResponseDTO.normalizeLanguage(language);
+        try {
+            return odiiAudioGuideQueryService.findNearbyStories(
+                            normalStory.getSpot().getLatitude(),
+                            normalStory.getSpot().getLongitude(),
+                            ODII_NORMAL_RADIUS_METERS,
+                            ODII_NORMAL_NUM_OF_ROWS,
+                            normalizedLanguage
+                    )
+                    .stream()
+                    .filter(candidate -> candidate.audioUrl() != null && !candidate.audioUrl().isBlank())
+                    .min(Comparator.comparing(
+                            OdiiAudioGuideQueryService.OdiiAudioGuideCandidate::distanceMeters,
+                            Comparator.nullsLast(Double::compareTo)
+                    ))
+                    .map(candidate -> toOdiiAudioGuideResponse(normalStory, candidate, normalizedLanguage));
+        } catch (RuntimeException exception) {
+            log.warn("Odii normal audio guide lookup failed. spotId={}, storyId={}, language={}",
+                    normalStory.getSpot().getId(), normalStory.getId(), normalizedLanguage, exception);
+            return Optional.empty();
+        }
+    }
+
+    private TimeslipResponseDTO.AudioGuideResponse toOdiiAudioGuideResponse(
+            Story story,
+            OdiiAudioGuideQueryService.OdiiAudioGuideCandidate candidate,
+            String language
+    ) {
+        String title = candidate.title() == null || candidate.title().isBlank()
+                ? CollectionResponseDTO.resolveStoryTitle(story, language)
+                : candidate.title();
+
+        return new TimeslipResponseDTO.AudioGuideResponse(
+                null,
+                story.getId(),
+                title,
+                language,
+                MediaUrlUtils.encodeHttpUrl(candidate.audioUrl()),
+                candidate.durationSec(),
+                candidate.script(),
+                List.of(language)
+        );
     }
 
     private AudioFile matchLanguage(List<AudioFile> audioFiles, String language) {
