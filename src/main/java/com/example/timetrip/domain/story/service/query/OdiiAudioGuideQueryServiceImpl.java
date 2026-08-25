@@ -36,7 +36,7 @@ public class OdiiAudioGuideQueryServiceImpl implements OdiiAudioGuideQueryServic
             String language
     ) {
         String encodedServiceKey = URLEncoder.encode(serviceKey, StandardCharsets.UTF_8);
-        String normalizedLanguage = normalizeLanguage(language);
+        String odiiLanguageCode = toOdiiLanguageCode(language);
 
         String body = openApiWebClient.getOdiiWebClient().get()
                 .uri(uriBuilder -> uriBuilder
@@ -45,7 +45,7 @@ public class OdiiAudioGuideQueryServiceImpl implements OdiiAudioGuideQueryServic
                         .queryParam("MobileOS", "AND")
                         .queryParam("MobileApp", "TimeTrip")
                         .queryParam("_type", "json")
-                        .queryParam("langCode", normalizedLanguage)
+                        .queryParam("langCode", odiiLanguageCode)
                         .queryParam("mapX", longitude)
                         .queryParam("mapY", latitude)
                         .queryParam("radius", radiusMeters)
@@ -70,13 +70,14 @@ public class OdiiAudioGuideQueryServiceImpl implements OdiiAudioGuideQueryServic
         return candidates;
     }
 
-    private String normalizeLanguage(String language) {
+    private String toOdiiLanguageCode(String language) {
         if (language == null || language.isBlank()) {
             return DEFAULT_LANGUAGE;
         }
         String normalized = language.toLowerCase();
         return switch (normalized) {
-            case "ko", "en", "ja", "zh" -> normalized;
+            case "ko", "en", "ja" -> normalized;
+            case "zh", "cn1" -> "cn1";
             default -> DEFAULT_LANGUAGE;
         };
     }
