@@ -10,6 +10,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Component;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
+import org.springframework.util.StringUtils;
+import org.springframework.web.reactive.function.BodyInserters;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 import org.springframework.web.util.UriComponentsBuilder;
@@ -25,6 +29,7 @@ public class SocialLoginClient {
     private static final Duration TIMEOUT = Duration.ofSeconds(5);
     private static final String KAKAO_USER_INFO_URI = "https://kapi.kakao.com/v2/user/me";
     private static final String KAKAO_TOKEN_INFO_URI = "https://kapi.kakao.com/v1/user/access_token_info";
+    private static final String KAKAO_UNLINK_URI = "https://kapi.kakao.com/v1/user/unlink";
     private static final String GOOGLE_USER_INFO_URI = "https://www.googleapis.com/oauth2/v3/userinfo";
     private static final String GOOGLE_TOKEN_INFO_URI = "https://oauth2.googleapis.com/tokeninfo";
 
@@ -35,6 +40,9 @@ public class SocialLoginClient {
 
     @Value("${oauth2.kakao.app-id}")
     private String kakaoAppId;
+
+    @Value("${oauth2.kakao.admin-key}")
+    private String kakaoAdminKey;
 
     public OAuth2UserInfo fetchUserInfo(User.Provider provider, String accessToken) {
         if (provider == User.Provider.GOOGLE) {
@@ -86,6 +94,31 @@ public class SocialLoginClient {
         if (tokenInfo == null || !kakaoAppId.equals(String.valueOf(tokenInfo.get("app_id")))) {
             log.warn("카카오 access token의 발급 대상(app_id)이 일치하지 않습니다.");
             throw new AuthException(SecurityErrorCode.INVALID_SOCIAL_TOKEN);
+        }
+    }
+
+    // 회원탈퇴 시 카카오 계정과 앱의 연결을 서버 주도로 끊는다(Admin 키 방식).
+    // 이 호출이 없으면 유저가 탈퇴해도 카카오 쪽에는 앱 연동 동의가 그대로 남는다.
+    public void unlinkKakao(String providerId) {
+        if (!StringUtils.hasText(kakaoAdminKey)) {
+            log.warn("카카오 Admin 키가 설정되지 않아 unlink를 건너뜁니다. providerId: {}", providerId);
+            return;
+        }
+
+        MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
+        form.add("target_id_type", "user_id");
+        form.add("target_id", providerId);
+
+        try {
+            webClient.post()
+                    .uri(KAKAO_UNLINK_URI)
+                    .header("Authorization", "KakaoAK " + kakaoAdminKey)
+                    .body(BodyInserters.fromFormData(form))
+                    .retrieve()
+                    .bodyToMono(new ParameterizedTypeReference<Map<String, Object>>() {})
+                    .block(TIMEOUT);
+        } catch (WebClientResponseException e) {
+            log.warn("카카오 unlink 실패 - providerId: {}, status: {}", providerId, e.getStatusCode());
         }
     }
 

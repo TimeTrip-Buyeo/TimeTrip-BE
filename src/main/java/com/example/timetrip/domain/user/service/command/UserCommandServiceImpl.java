@@ -11,6 +11,7 @@ import com.example.timetrip.global.jwt.BlacklistTokenRepository;
 import com.example.timetrip.global.jwt.JwtProvider;
 import com.example.timetrip.global.jwt.RefreshTokenRepository;
 import com.example.timetrip.global.oauth2.CustomOAuth2User;
+import com.example.timetrip.global.oauth2.SocialLoginClient;
 import com.example.timetrip.global.oauth2.userinfo.OAuth2UserInfo;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -30,14 +31,21 @@ public class UserCommandServiceImpl implements UserCommandService {
     private final JwtProvider jwtProvider;
     private final RefreshTokenRepository refreshTokenRepository;
     private final BlacklistTokenRepository blacklistTokenRepository;
+    private final SocialLoginClient socialLoginClient;
+    private final UserWithdrawalCleanupService userWithdrawalCleanupService;
 
     @Override
     public User saveOrUpdate(OAuth2UserInfo userInfo, User.Provider provider) {
         return userRepository.findByProviderAndProviderId(provider, userInfo.getProviderId())
                 .map(user -> {
+                    if (user.isWithdrawn()) {
+                        if (!user.isReactivatable()) {
+                            throw new UserException(UserErrorCode.WITHDRAWAL_GRACE_PERIOD_EXPIRED);
+                        }
+                        user.reactivate();
+                    }
                     user.updateProfile(userInfo.getNickname(), userInfo.getProfileImageUrl());
                     user.updateLastLoginAt();
-                    user.reactivate();
                     return user;
                 })
                 .orElseGet(() -> userRepository.save(User.builder()
@@ -107,6 +115,12 @@ public class UserCommandServiceImpl implements UserCommandService {
     public void withdraw(Long userId, String accessToken) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new UserException(UserErrorCode.USER_NOT_FOUND));
+
+        if (user.getProvider() == User.Provider.KAKAO) {
+            socialLoginClient.unlinkKakao(user.getProviderId());
+        }
+
+        userWithdrawalCleanupService.deleteUserContent(userId);
         user.withdraw();
         logout(userId, accessToken);
     }
