@@ -6,6 +6,11 @@ import com.example.timetrip.global.exception.SecurityErrorCode;
 import com.example.timetrip.global.oauth2.userinfo.GoogleOAuth2UserInfo;
 import com.example.timetrip.global.oauth2.userinfo.KakaoOAuth2UserInfo;
 import com.example.timetrip.global.oauth2.userinfo.OAuth2UserInfo;
+import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken;
+import com.google.api.client.googleapis.auth.oauth2.GoogleIdTokenVerifier;
+import com.google.api.client.http.javanet.NetHttpTransport;
+import com.google.api.client.json.gson.GsonFactory;
+import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
@@ -18,10 +23,13 @@ import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 import org.springframework.web.util.UriComponentsBuilder;
 
+import java.security.GeneralSecurityException;
 import java.time.Duration;
+import java.util.Collections;
 import java.util.Map;
 
-// 앱이 카카오/구글 SDK로 직접 받은 accessToken을 각 provider의 사용자 정보 API에 검증하는 진입점.
+// 앱이 카카오/구글 SDK로 직접 받은 토큰(카카오는 accessToken, 구글 로그인은 idToken, 구글 웹 탈퇴는 accessToken)을
+// 각 provider의 사용자 정보 API에 검증하는 진입점.
 @Slf4j
 @Component
 public class SocialLoginClient {
@@ -43,6 +51,17 @@ public class SocialLoginClient {
 
     @Value("${oauth2.kakao.admin-key}")
     private String kakaoAdminKey;
+
+    // 구글 idToken(JWT) 서명을 구글 공개키로 로컬 검증한다 (네트워크 호출 없이, 공개키는 라이브러리가 내부적으로 캐싱/갱신).
+    // aud/iss/exp도 이 verifier가 함께 검증해준다.
+    private GoogleIdTokenVerifier googleIdTokenVerifier;
+
+    @PostConstruct
+    private void initGoogleIdTokenVerifier() {
+        googleIdTokenVerifier = new GoogleIdTokenVerifier.Builder(new NetHttpTransport(), GsonFactory.getDefaultInstance())
+                .setAudience(Collections.singletonList(googleClientId))
+                .build();
+    }
 
     public OAuth2UserInfo fetchUserInfo(User.Provider provider, String accessToken) {
         if (provider == User.Provider.GOOGLE) {
@@ -70,8 +89,30 @@ public class SocialLoginClient {
         };
     }
 
+    // 구글 로그인(앱) 전용. idToken은 GoogleSignin.configure({webClientId})에 넣은 값이 aud로 고정되어
+    // accessToken(서명 SHA-1로 자동 매칭되는 Android 클라이언트 기준이라 aud가 플랫폼/서명키마다 달라짐)보다 안정적이다.
+    // GoogleIdTokenVerifier가 서명/aud/iss/exp를 로컬에서 검증하고, payload에 sub/name/picture가 이미
+    // 포함돼 있어(GenericJson이 Map을 구현) 별도 userinfo 호출이 필요없다.
+    public OAuth2UserInfo fetchGoogleUserInfoFromIdToken(String idToken) {
+        GoogleIdToken googleIdToken;
+        try {
+            googleIdToken = googleIdTokenVerifier.verify(idToken);
+        } catch (GeneralSecurityException | java.io.IOException | IllegalArgumentException e) {
+            log.warn("구글 id_token 검증 중 오류 발생", e);
+            throw new AuthException(SecurityErrorCode.INVALID_SOCIAL_TOKEN);
+        }
+
+        if (googleIdToken == null) {
+            log.warn("구글 id_token 서명/aud/exp 검증에 실패했습니다.");
+            throw new AuthException(SecurityErrorCode.INVALID_SOCIAL_TOKEN);
+        }
+
+        return new GoogleOAuth2UserInfo(googleIdToken.getPayload());
+    }
+
     // 구글 access token이 우리 앱(googleClientId) 앞으로 발급된 게 맞는지 확인한다.
     // 이 검증이 없으면 다른 구글 연동 앱에서 발급된 토큰도 userinfo 조회를 통과해버린다.
+    // (웹 탈퇴 페이지 전용 경로 - 앱 로그인은 fetchGoogleUserInfoFromIdToken 사용)
     private void verifyGoogleAudience(String accessToken) {
         String tokenInfoUri = UriComponentsBuilder.fromUriString(GOOGLE_TOKEN_INFO_URI)
                 .queryParam("access_token", accessToken)

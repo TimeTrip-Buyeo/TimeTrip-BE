@@ -51,6 +51,10 @@ dependencies {
 	// AWS S3
 	implementation platform('software.amazon.awssdk:bom:2.25.70')
 	implementation 'software.amazon.awssdk:s3'
+
+	// 구글 idToken(JWT) 서명 검증 (로컬 검증, 구글 공개키 캐싱)
+	implementation 'com.google.api-client:google-api-client:2.7.0'
+	implementation 'com.google.http-client:google-http-client-gson:1.44.1'
 }
 
 tasks.named('test') {

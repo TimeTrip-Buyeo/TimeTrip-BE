@@ -35,11 +35,11 @@ public class UserController {
         return ApiResponse.onSuccess(userCommandService.login(userInfo, User.Provider.KAKAO));
     }
 
-    @Operation(summary = "구글 로그인", description = "구글 SDK로 발급받은 accessToken을 검증하고 accessToken/refreshToken을 발급합니다.")
+    @Operation(summary = "구글 로그인", description = "구글 SDK로 발급받은 idToken을 검증하고 accessToken/refreshToken을 발급합니다.")
     @PostMapping("/users/google")
     public ApiResponse<UserResponseDTO.LoginResponse> loginWithGoogle(
-            @RequestBody UserRequestDTO.SocialLoginRequest request) {
-        OAuth2UserInfo userInfo = socialLoginClient.fetchUserInfo(User.Provider.GOOGLE, request.accessToken());
+            @RequestBody UserRequestDTO.GoogleLoginRequest request) {
+        OAuth2UserInfo userInfo = socialLoginClient.fetchGoogleUserInfoFromIdToken(request.idToken());
         return ApiResponse.onSuccess(userCommandService.login(userInfo, User.Provider.GOOGLE));
     }
 
