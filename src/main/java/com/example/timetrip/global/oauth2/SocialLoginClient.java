@@ -21,7 +21,8 @@ import org.springframework.web.util.UriComponentsBuilder;
 import java.time.Duration;
 import java.util.Map;
 
-// 앱이 카카오/구글 SDK로 직접 받은 accessToken을 각 provider의 사용자 정보 API에 검증하는 진입점.
+// 앱이 카카오/구글 SDK로 직접 받은 토큰(카카오는 accessToken, 구글 로그인은 idToken, 구글 웹 탈퇴는 accessToken)을
+// 각 provider의 사용자 정보 API에 검증하는 진입점.
 @Slf4j
 @Component
 public class SocialLoginClient {
@@ -70,8 +71,29 @@ public class SocialLoginClient {
         };
     }
 
+    // 구글 로그인(앱) 전용. idToken은 GoogleSignin.configure({webClientId})에 넣은 값이 aud로 고정되어
+    // accessToken(서명 SHA-1로 자동 매칭되는 Android 클라이언트 기준이라 aud가 플랫폼/서명키마다 달라짐)보다 안정적이다.
+    // tokeninfo 응답에 sub/name/picture가 이미 포함돼 있어 별도 userinfo 호출이 필요없다.
+    public OAuth2UserInfo fetchGoogleUserInfoFromIdToken(String idToken) {
+        String tokenInfoUri = UriComponentsBuilder.fromUriString(GOOGLE_TOKEN_INFO_URI)
+                .queryParam("id_token", idToken)
+                .build()
+                .toUriString();
+
+        Map<String, Object> tokenInfo = requestUserInfo(User.Provider.GOOGLE, tokenInfoUri, null);
+
+        if (tokenInfo == null || !googleClientId.equals(tokenInfo.get("aud"))) {
+            log.warn("구글 id_token의 발급 대상(aud)이 일치하지 않습니다. 기대값: {}, 실제값: {}",
+                    googleClientId, tokenInfo == null ? null : tokenInfo.get("aud"));
+            throw new AuthException(SecurityErrorCode.INVALID_SOCIAL_TOKEN);
+        }
+
+        return new GoogleOAuth2UserInfo(tokenInfo);
+    }
+
     // 구글 access token이 우리 앱(googleClientId) 앞으로 발급된 게 맞는지 확인한다.
     // 이 검증이 없으면 다른 구글 연동 앱에서 발급된 토큰도 userinfo 조회를 통과해버린다.
+    // (웹 탈퇴 페이지 전용 경로 - 앱 로그인은 fetchGoogleUserInfoFromIdToken 사용)
     private void verifyGoogleAudience(String accessToken) {
         String tokenInfoUri = UriComponentsBuilder.fromUriString(GOOGLE_TOKEN_INFO_URI)
                 .queryParam("access_token", accessToken)

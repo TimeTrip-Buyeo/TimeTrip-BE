@@ -58,7 +58,12 @@ public OAuth2UserInfo fetchUserInfo(User.Provider provider, String accessToken) 
 ### 2.2 구글 로그인
 - **POST `/users/google`**
 - 인증 불요
-- Request/Response 스키마는 카카오와 동일 (`SocialLoginRequest` / `LoginResponse`)
+- Request Body:
+  ```json
+  { "idToken": "string" }
+  ```
+  카카오와 다르게 **accessToken이 아니라 idToken**입니다 (`GoogleLoginRequest`). 구글 access token은 서명 SHA-1로 자동 매칭되는 Android 클라이언트 기준이라 앱 빌드/서명 환경에 따라 발급 대상(aud)이 달라지는 문제가 있어, `GoogleSignin.configure({ webClientId })`로 aud가 고정되는 idToken 방식으로 바꿨습니다. (`POST /users/google/withdraw`는 여전히 accessToken을 씁니다 — 아래 2.7 참고, 웹 탈퇴 페이지 전용이라 이 문제가 없습니다.)
+- Response Body는 카카오와 동일 (`LoginResponse`)
 
 ### 2.2.1 개발용 로그인 (dev-login, 개발 환경 전용)
 - **POST `/users/dev`**

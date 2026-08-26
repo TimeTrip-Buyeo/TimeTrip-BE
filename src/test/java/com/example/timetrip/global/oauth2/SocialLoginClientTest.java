@@ -105,6 +105,14 @@ class SocialLoginClientTest {
         when(userInfoMono.block(any(Duration.class))).thenReturn(result);
     }
 
+    private void stubGoogleIdTokenInfoCall(String idToken, Map<String, Object> result) {
+        when(uriSpec.uri(GOOGLE_TOKEN_INFO_URI + "?id_token=" + idToken)).thenReturn(tokenInfoSpec);
+        when(tokenInfoSpec.headers(any())).thenReturn(tokenInfoSpec);
+        when(tokenInfoSpec.retrieve()).thenReturn(tokenInfoResponseSpec);
+        when(tokenInfoResponseSpec.bodyToMono(any(ParameterizedTypeReference.class))).thenReturn(tokenInfoMono);
+        when(tokenInfoMono.block(any(Duration.class))).thenReturn(result);
+    }
+
     @Test
     void fetchUserInfo_kakao_success_whenAppIdMatches() {
         stubTokenInfoCall(Map.of("app_id", 1234567));
@@ -163,5 +171,31 @@ class SocialLoginClientTest {
                 .hasFieldOrPropertyWithValue("baseErrorCode", SecurityErrorCode.INVALID_SOCIAL_TOKEN);
 
         verify(uriSpec, never()).uri(GOOGLE_USER_INFO_URI);
+    }
+
+    @Test
+    void fetchGoogleUserInfoFromIdToken_success_whenAudMatches() {
+        stubGoogleIdTokenInfoCall("id-token", Map.of(
+                "aud", CONFIGURED_GOOGLE_CLIENT_ID,
+                "sub", "999",
+                "name", "홍길동",
+                "picture", "http://img.example/1.png"
+        ));
+
+        OAuth2UserInfo result = socialLoginClient.fetchGoogleUserInfoFromIdToken("id-token");
+
+        assertThat(result.getProviderId()).isEqualTo("999");
+        assertThat(result.getNickname()).isEqualTo("홍길동");
+        assertThat(result.getProfileImageUrl()).isEqualTo("http://img.example/1.png");
+        verify(uriSpec, never()).uri(GOOGLE_USER_INFO_URI);
+    }
+
+    @Test
+    void fetchGoogleUserInfoFromIdToken_throwsWhenAudMismatches() {
+        stubGoogleIdTokenInfoCall("id-token", Map.of("aud", "some-other-client-id"));
+
+        assertThatThrownBy(() -> socialLoginClient.fetchGoogleUserInfoFromIdToken("id-token"))
+                .isInstanceOf(AuthException.class)
+                .hasFieldOrPropertyWithValue("baseErrorCode", SecurityErrorCode.INVALID_SOCIAL_TOKEN);
     }
 }
