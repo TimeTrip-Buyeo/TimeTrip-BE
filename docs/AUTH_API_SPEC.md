@@ -120,8 +120,15 @@ public OAuth2UserInfo fetchUserInfo(User.Provider provider, String accessToken) 
 - 처리 순서: (카카오 계정이면) `SocialLoginClient.unlinkKakao()`로 카카오 앱 연동 해제 → 유저가 남긴 콘텐츠(콜라주/셀피/타임슬립 사진, 도감 진행상황) 및 연결된 S3 파일 삭제(`UserWithdrawalCleanupService`) → **`User` row 완전 삭제(하드 딜리트)** → 로그아웃 처리(액세스토큰 블랙리스트, 리프레시토큰 삭제)
 - 같은 소셜 계정으로 재로그인하면 완전히 새 계정(새 PK)이 생성됩니다. 탈퇴 전 계정 복구/재활성화 기능은 없습니다.
 
+### 2.7 웹 탈퇴 (앱 미설치 상태 대응, Google Play 계정삭제 정책)
+- **POST `/users/kakao/withdraw`**, **POST `/users/google/withdraw`**
+- 인증 불요(Bearer 토큰 없음) — Request Body의 소셜 access token 자체가 본인확인 역할
+- Request Body: `{ "accessToken": "<카카오/구글 SDK accessToken>" }` (로그인 API와 동일한 형태)
+- 처리 내용은 `DELETE /users`와 동일(unlink, 콘텐츠 삭제, 하드delete)하되, 앱 세션(자체 JWT)이 없는 상태에서 호출되므로 accessToken 블랙리스트 등록은 하지 않고 해당 유저의 refreshToken만 정리함
+- 정적 페이지 `GET /account-deletion.html`(`src/main/resources/static/`)에서 카카오/구글 JS SDK로 로그인 후 이 API를 호출하도록 구현됨
+
 ### whitelist 외 인증 필요 여부 요약
-`SecurityConfig`의 WHITELIST(인증 불요): `/swagger-ui/**`, `/v3/api-docs/**`, `/swagger-ui.html`, `/auth/token/reissue`, `/users/kakao`, `/users/google`, `/users/dev`(개발 환경에서만 실제로 존재), 그리고 GET `/api/spots`, `/api/spots/*`, `/api/spots/*/stories`, `/api/spots/*/story`, `/api/stories/*/audio-guide`. 그 외 모든 요청은 `Authorization: Bearer <accessToken>` 필요.
+`SecurityConfig`의 WHITELIST(인증 불요): `/swagger-ui/**`, `/v3/api-docs/**`, `/swagger-ui.html`, `/auth/token/reissue`, `/users/kakao`, `/users/google`, `/users/dev`(개발 환경에서만 실제로 존재), `/users/kakao/withdraw`, `/users/google/withdraw`, `/account-deletion.html`, 그리고 GET `/api/spots`, `/api/spots/*`, `/api/spots/*/stories`, `/api/spots/*/story`, `/api/stories/*/audio-guide`. 그 외 모든 요청은 `Authorization: Bearer <accessToken>` 필요.
 
 ---
 
