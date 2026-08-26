@@ -38,6 +38,9 @@ public class SocialLoginClient {
     @Value("${oauth2.google.client-id}")
     private String googleClientId;
 
+    @Value("${oauth2.google.android-client-id}")
+    private String googleAndroidClientId;
+
     @Value("${oauth2.kakao.app-id}")
     private String kakaoAppId;
 
@@ -70,8 +73,8 @@ public class SocialLoginClient {
         };
     }
 
-    // 구글 access token이 우리 앱(googleClientId) 앞으로 발급된 게 맞는지 확인한다.
-    // 이 검증이 없으면 다른 구글 연동 앱에서 발급된 토큰도 userinfo 조회를 통과해버린다.
+    // 구글 access token이 우리 쪽(웹 탈퇴 페이지의 googleClientId 또는 Android 앱의 googleAndroidClientId)
+    // 앞으로 발급된 게 맞는지 확인한다. 이 검증이 없으면 다른 구글 연동 앱에서 발급된 토큰도 통과해버린다.
     private void verifyGoogleAudience(String accessToken) {
         String tokenInfoUri = UriComponentsBuilder.fromUriString(GOOGLE_TOKEN_INFO_URI)
                 .queryParam("access_token", accessToken)
@@ -79,10 +82,14 @@ public class SocialLoginClient {
                 .toUriString();
 
         Map<String, Object> tokenInfo = requestUserInfo(User.Provider.GOOGLE, tokenInfoUri, null);
+        Object aud = tokenInfo == null ? null : tokenInfo.get("aud");
 
-        if (tokenInfo == null || !googleClientId.equals(tokenInfo.get("aud"))) {
-            log.warn("구글 access token의 발급 대상(aud)이 일치하지 않습니다. 기대값: {}, 실제값: {}",
-                    googleClientId, tokenInfo == null ? null : tokenInfo.get("aud"));
+        boolean matchesWeb = googleClientId.equals(aud);
+        boolean matchesAndroid = StringUtils.hasText(googleAndroidClientId) && googleAndroidClientId.equals(aud);
+
+        if (!matchesWeb && !matchesAndroid) {
+            log.warn("구글 access token의 발급 대상(aud)이 일치하지 않습니다. 기대값: [{}, {}], 실제값: {}",
+                    googleClientId, googleAndroidClientId, aud);
             throw new AuthException(SecurityErrorCode.INVALID_SOCIAL_TOKEN);
         }
     }

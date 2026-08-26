@@ -34,7 +34,8 @@ class SocialLoginClientTest {
     private static final String GOOGLE_TOKEN_INFO_URI = "https://oauth2.googleapis.com/tokeninfo";
     private static final String GOOGLE_USER_INFO_URI = "https://www.googleapis.com/oauth2/v3/userinfo";
     private static final String CONFIGURED_APP_ID = "1234567";
-    private static final String CONFIGURED_GOOGLE_CLIENT_ID = "google-client-id";
+    private static final String CONFIGURED_GOOGLE_CLIENT_ID = "google-web-client-id";
+    private static final String CONFIGURED_GOOGLE_ANDROID_CLIENT_ID = "google-android-client-id";
 
     @Mock
     private WebClient webClient;
@@ -61,6 +62,7 @@ class SocialLoginClientTest {
         ReflectionTestUtils.setField(socialLoginClient, "webClient", webClient);
         ReflectionTestUtils.setField(socialLoginClient, "kakaoAppId", CONFIGURED_APP_ID);
         ReflectionTestUtils.setField(socialLoginClient, "googleClientId", CONFIGURED_GOOGLE_CLIENT_ID);
+        ReflectionTestUtils.setField(socialLoginClient, "googleAndroidClientId", CONFIGURED_GOOGLE_ANDROID_CLIENT_ID);
 
         when(webClient.get()).thenReturn(uriSpec);
     }
@@ -145,7 +147,7 @@ class SocialLoginClientTest {
     }
 
     @Test
-    void fetchUserInfo_google_success_whenAudMatches() {
+    void fetchUserInfo_google_success_whenAudMatchesWebClientId() {
         stubGoogleTokenInfoCall("test-token", Map.of("aud", CONFIGURED_GOOGLE_CLIENT_ID));
         stubGoogleUserInfoCall(Map.of("sub", "999", "name", "홍길동", "picture", "http://img.example/1.png"));
 
@@ -155,7 +157,17 @@ class SocialLoginClientTest {
     }
 
     @Test
-    void fetchUserInfo_google_throwsWhenAudMismatches() {
+    void fetchUserInfo_google_success_whenAudMatchesAndroidClientId() {
+        stubGoogleTokenInfoCall("test-token", Map.of("aud", CONFIGURED_GOOGLE_ANDROID_CLIENT_ID));
+        stubGoogleUserInfoCall(Map.of("sub", "999", "name", "홍길동", "picture", "http://img.example/1.png"));
+
+        OAuth2UserInfo result = socialLoginClient.fetchUserInfo(User.Provider.GOOGLE, "test-token");
+
+        assertThat(result.getProviderId()).isEqualTo("999");
+    }
+
+    @Test
+    void fetchUserInfo_google_throwsWhenAudMatchesNeither() {
         stubGoogleTokenInfoCall("test-token", Map.of("aud", "some-other-client-id"));
 
         assertThatThrownBy(() -> socialLoginClient.fetchUserInfo(User.Provider.GOOGLE, "test-token"))
