@@ -4,6 +4,8 @@ import com.example.timetrip.domain.user.entity.User;
 import com.example.timetrip.global.exception.AuthException;
 import com.example.timetrip.global.exception.SecurityErrorCode;
 import com.example.timetrip.global.oauth2.userinfo.OAuth2UserInfo;
+import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken;
+import com.google.api.client.googleapis.auth.oauth2.GoogleIdTokenVerifier;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -15,12 +17,15 @@ import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 import reactor.core.publisher.Mono;
 
+import java.security.GeneralSecurityException;
 import java.time.Duration;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -52,6 +57,8 @@ class SocialLoginClientTest {
     private Mono<Map<String, Object>> tokenInfoMono;
     @Mock
     private Mono<Map<String, Object>> userInfoMono;
+    @Mock
+    private GoogleIdTokenVerifier googleIdTokenVerifier;
 
     private SocialLoginClient socialLoginClient;
 
@@ -61,8 +68,9 @@ class SocialLoginClientTest {
         ReflectionTestUtils.setField(socialLoginClient, "webClient", webClient);
         ReflectionTestUtils.setField(socialLoginClient, "kakaoAppId", CONFIGURED_APP_ID);
         ReflectionTestUtils.setField(socialLoginClient, "googleClientId", CONFIGURED_GOOGLE_CLIENT_ID);
+        ReflectionTestUtils.setField(socialLoginClient, "googleIdTokenVerifier", googleIdTokenVerifier);
 
-        when(webClient.get()).thenReturn(uriSpec);
+        lenient().when(webClient.get()).thenReturn(uriSpec);
     }
 
     private void stubTokenInfoCall(Map<String, Object> result) {
@@ -105,12 +113,12 @@ class SocialLoginClientTest {
         when(userInfoMono.block(any(Duration.class))).thenReturn(result);
     }
 
-    private void stubGoogleIdTokenInfoCall(String idToken, Map<String, Object> result) {
-        when(uriSpec.uri(GOOGLE_TOKEN_INFO_URI + "?id_token=" + idToken)).thenReturn(tokenInfoSpec);
-        when(tokenInfoSpec.headers(any())).thenReturn(tokenInfoSpec);
-        when(tokenInfoSpec.retrieve()).thenReturn(tokenInfoResponseSpec);
-        when(tokenInfoResponseSpec.bodyToMono(any(ParameterizedTypeReference.class))).thenReturn(tokenInfoMono);
-        when(tokenInfoMono.block(any(Duration.class))).thenReturn(result);
+    private GoogleIdToken.Payload payloadOf(String sub, String name, String picture) {
+        GoogleIdToken.Payload payload = new GoogleIdToken.Payload();
+        payload.setSubject(sub);
+        payload.set("name", name);
+        payload.set("picture", picture);
+        return payload;
     }
 
     @Test
@@ -174,25 +182,31 @@ class SocialLoginClientTest {
     }
 
     @Test
-    void fetchGoogleUserInfoFromIdToken_success_whenAudMatches() {
-        stubGoogleIdTokenInfoCall("id-token", Map.of(
-                "aud", CONFIGURED_GOOGLE_CLIENT_ID,
-                "sub", "999",
-                "name", "홍길동",
-                "picture", "http://img.example/1.png"
-        ));
+    void fetchGoogleUserInfoFromIdToken_success_whenVerified() throws GeneralSecurityException, java.io.IOException {
+        GoogleIdToken googleIdToken = mock(GoogleIdToken.class);
+        when(googleIdToken.getPayload()).thenReturn(payloadOf("999", "홍길동", "http://img.example/1.png"));
+        when(googleIdTokenVerifier.verify("id-token")).thenReturn(googleIdToken);
 
         OAuth2UserInfo result = socialLoginClient.fetchGoogleUserInfoFromIdToken("id-token");
 
         assertThat(result.getProviderId()).isEqualTo("999");
         assertThat(result.getNickname()).isEqualTo("홍길동");
         assertThat(result.getProfileImageUrl()).isEqualTo("http://img.example/1.png");
-        verify(uriSpec, never()).uri(GOOGLE_USER_INFO_URI);
+        verify(webClient, never()).get();
     }
 
     @Test
-    void fetchGoogleUserInfoFromIdToken_throwsWhenAudMismatches() {
-        stubGoogleIdTokenInfoCall("id-token", Map.of("aud", "some-other-client-id"));
+    void fetchGoogleUserInfoFromIdToken_throwsWhenVerificationFails() throws GeneralSecurityException, java.io.IOException {
+        when(googleIdTokenVerifier.verify("id-token")).thenReturn(null);
+
+        assertThatThrownBy(() -> socialLoginClient.fetchGoogleUserInfoFromIdToken("id-token"))
+                .isInstanceOf(AuthException.class)
+                .hasFieldOrPropertyWithValue("baseErrorCode", SecurityErrorCode.INVALID_SOCIAL_TOKEN);
+    }
+
+    @Test
+    void fetchGoogleUserInfoFromIdToken_throwsWhenVerifierErrors() throws GeneralSecurityException, java.io.IOException {
+        when(googleIdTokenVerifier.verify("id-token")).thenThrow(new GeneralSecurityException("boom"));
 
         assertThatThrownBy(() -> socialLoginClient.fetchGoogleUserInfoFromIdToken("id-token"))
                 .isInstanceOf(AuthException.class)
