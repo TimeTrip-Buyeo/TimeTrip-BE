@@ -81,7 +81,8 @@ public class SocialLoginClient {
         Map<String, Object> tokenInfo = requestUserInfo(User.Provider.GOOGLE, tokenInfoUri, null);
 
         if (tokenInfo == null || !googleClientId.equals(tokenInfo.get("aud"))) {
-            log.warn("구글 access token의 발급 대상(aud)이 일치하지 않습니다.");
+            log.warn("구글 access token의 발급 대상(aud)이 일치하지 않습니다. 기대값: {}, 실제값: {}",
+                    googleClientId, tokenInfo == null ? null : tokenInfo.get("aud"));
             throw new AuthException(SecurityErrorCode.INVALID_SOCIAL_TOKEN);
         }
     }
