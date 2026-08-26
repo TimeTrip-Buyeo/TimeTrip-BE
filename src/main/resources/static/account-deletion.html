@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TimeTrip - 계정 삭제</title>
+<script src="https://developers.kakao.com/sdk/js/kakao.js"></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    max-width: 480px;
+    margin: 60px auto;
+    padding: 0 20px;
+    color: #222;
+    line-height: 1.6;
+  }
+  h1 { font-size: 22px; }
+  p.desc { color: #555; font-size: 14px; }
+  .btn {
+    display: block;
+    width: 100%;
+    padding: 14px;
+    margin-top: 14px;
+    border: none;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-kakao { background: #FEE500; color: #191919; }
+  .btn-google { background: #fff; color: #222; border: 1px solid #ddd; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  #message {
+    margin-top: 20px;
+    padding: 12px;
+    border-radius: 8px;
+    font-size: 14px;
+    display: none;
+  }
+  #message.success { background: #eafaf0; color: #1a7f4b; display: block; }
+  #message.error { background: #fdecea; color: #c0392b; display: block; }
+  #message.info { background: #eef3fb; color: #2455a4; display: block; }
+</style>
+</head>
+<body>
+
+<h1>사비로 계정 삭제</h1>
+<p class="desc">
+  앱을 설치하지 않은 상태에서도 계정과 계정에 연결된 데이터(사진, 도감 진행상황 등)를 삭제할 수 있습니다.
+  삭제된 데이터는 복구할 수 없습니다.
+</p>
+
+<button id="kakao-btn" class="btn btn-kakao">카카오 계정으로 탈퇴하기</button>
+<button id="google-btn" class="btn btn-google">구글 계정으로 탈퇴하기</button>
+
+<div id="message"></div>
+
+<script>
+  const KAKAO_JS_KEY = 'f2f4442b4cbb508acc7959851f73cec5';
+
+  const GOOGLE_CLIENT_ID = '579719893857-skpbi5o2g95thnnfnpco64brteodtrh7.apps.googleusercontent.com';
+
+  if (window.Kakao && !Kakao.isInitialized()) {
+    Kakao.init(KAKAO_JS_KEY);
+  }
+
+  const messageEl = document.getElementById('message');
+  const kakaoBtn = document.getElementById('kakao-btn');
+  const googleBtn = document.getElementById('google-btn');
+
+  function showMessage(text, type) {
+    messageEl.textContent = text;
+    messageEl.className = type;
+  }
+
+  function setButtonsDisabled(disabled) {
+    kakaoBtn.disabled = disabled;
+    googleBtn.disabled = disabled;
+  }
+
+  function confirmDeletion() {
+    return window.confirm(
+      '정말 탈퇴하시겠습니까?\n사진, 도감 진행상황 등 모든 데이터가 즉시 삭제되며 복구할 수 없습니다.'
+    );
+  }
+
+  async function requestWithdraw(path, accessToken) {
+    const response = await fetch(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ accessToken })
+    });
+    const body = await response.json().catch(() => null);
+    if (!response.ok || !body || body.isSuccess === false) {
+      throw new Error((body && body.message) || '탈퇴 처리 중 오류가 발생했습니다.');
+    }
+  }
+
+  kakaoBtn.addEventListener('click', () => {
+    if (!confirmDeletion()) {
+      return;
+    }
+    setButtonsDisabled(true);
+    showMessage('카카오 로그인 창을 여는 중입니다...', 'info');
+
+    Kakao.Auth.login({
+      success: async function (authObj) {
+        try {
+          showMessage('탈퇴 처리 중입니다...', 'info');
+          await requestWithdraw('/users/kakao/withdraw', authObj.access_token);
+          showMessage('탈퇴가 완료되었습니다. 이용해 주셔서 감사합니다.', 'success');
+        } catch (e) {
+          showMessage(e.message, 'error');
+        } finally {
+          setButtonsDisabled(false);
+        }
+      },
+      fail: function (err) {
+        showMessage('카카오 로그인에 실패했습니다.', 'error');
+        setButtonsDisabled(false);
+      }
+    });
+  });
+
+  googleBtn.addEventListener('click', () => {
+    if (!confirmDeletion()) {
+      return;
+    }
+    setButtonsDisabled(true);
+    showMessage('구글 로그인 창을 여는 중입니다...', 'info');
+
+    const tokenClient = google.accounts.oauth2.initTokenClient({
+      client_id: GOOGLE_CLIENT_ID,
+      scope: 'https://www.googleapis.com/auth/userinfo.profile',
+      callback: async function (tokenResponse) {
+        if (tokenResponse.error) {
+          showMessage('구글 로그인에 실패했습니다.', 'error');
+          setButtonsDisabled(false);
+          return;
+        }
+        try {
+          showMessage('탈퇴 처리 중입니다...', 'info');
+          await requestWithdraw('/users/google/withdraw', tokenResponse.access_token);
+          showMessage('탈퇴가 완료되었습니다. 이용해 주셔서 감사합니다.', 'success');
+        } catch (e) {
+          showMessage(e.message, 'error');
+        } finally {
+          setButtonsDisabled(false);
+        }
+      }
+    });
+    tokenClient.requestAccessToken();
+  });
+</script>
+
+</body>
+</html>
