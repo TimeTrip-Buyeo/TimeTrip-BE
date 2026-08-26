@@ -1,12 +1,9 @@
 package com.example.timetrip.domain.user.service.command;
 
-import com.example.timetrip.domain.collage.entity.Collage;
-import com.example.timetrip.domain.collage.entity.SelfiePhoto;
 import com.example.timetrip.domain.collage.repository.CollagePhotoRepository;
 import com.example.timetrip.domain.collage.repository.CollageRepository;
 import com.example.timetrip.domain.collage.repository.SelfiePhotoRepository;
 import com.example.timetrip.domain.collection.repository.UserCollectionRepository;
-import com.example.timetrip.domain.story.entity.TimeslipPhoto;
 import com.example.timetrip.domain.story.repository.TimeslipPhotoRepository;
 import com.example.timetrip.global.storage.FileStorageService;
 import lombok.RequiredArgsConstructor;
@@ -33,18 +30,18 @@ class UserWithdrawalCleanupService {
     private final FileStorageService fileStorageService;
 
     void deleteUserContent(Long userId) {
-        List<Collage> collages = collageRepository.findAllByUserIdOrderByCreatedAtDesc(userId);
-        List<SelfiePhoto> selfiePhotos = selfiePhotoRepository.findAllByUserId(userId);
-        List<TimeslipPhoto> timeslipPhotos = timeslipPhotoRepository.findAllByUserId(userId);
+        List<Long> collageIds = collageRepository.findIdsByUserId(userId);
+        List<String> collageImageUrls = collageRepository.findResultImageUrlsByUserId(userId);
+        List<String> selfiePhotoUrls = selfiePhotoRepository.findPhotoUrlsByUserId(userId);
+        List<String> timeslipPhotoUrls = timeslipPhotoRepository.findResultPhotoUrlsByUserId(userId);
 
-        List<Long> collageIds = collages.stream().map(Collage::getId).toList();
         if (!collageIds.isEmpty()) {
             collagePhotoRepository.deleteAllByCollageIdIn(collageIds);
         }
 
-        collages.forEach(collage -> deleteFileQuietly(collage.getResultImageUrl(), fileStorageService::deleteCollagePhoto));
-        selfiePhotos.forEach(selfiePhoto -> deleteFileQuietly(selfiePhoto.getPhotoUrl(), fileStorageService::deleteSelfiePhoto));
-        timeslipPhotos.forEach(timeslipPhoto -> deleteFileQuietly(timeslipPhoto.getResultPhotoUrl(), fileStorageService::deleteTimeslipPhoto));
+        collageImageUrls.forEach(url -> deleteFileQuietly(url, fileStorageService::deleteCollagePhoto));
+        selfiePhotoUrls.forEach(url -> deleteFileQuietly(url, fileStorageService::deleteSelfiePhoto));
+        timeslipPhotoUrls.forEach(url -> deleteFileQuietly(url, fileStorageService::deleteTimeslipPhoto));
 
         collageRepository.deleteAllByUserId(userId);
         selfiePhotoRepository.deleteAllByUserId(userId);

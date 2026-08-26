@@ -14,7 +14,10 @@ public interface SelfiePhotoRepository extends JpaRepository<SelfiePhoto, Long> 
     @Query("select selfiePhoto from SelfiePhoto selfiePhoto join fetch selfiePhoto.user where selfiePhoto.id = :id")
     Optional<SelfiePhoto> findByIdWithUser(@Param("id") Long id);
 
-    List<SelfiePhoto> findAllByUserId(Long userId);
+    // 탈퇴 시 정리용. 엔티티를 통째로 로드하면 영속성 컨텍스트에 stale 상태로 남아
+    // 뒤이은 벌크 delete/entity delete와 얽혀 flush 시점에 문제가 생길 수 있어, 필요한 값만 스칼라로 뽑는다.
+    @Query("select selfiePhoto.photoUrl from SelfiePhoto selfiePhoto where selfiePhoto.user.id = :userId")
+    List<String> findPhotoUrlsByUserId(@Param("userId") Long userId);
 
     @Modifying
     @Query("delete from SelfiePhoto selfiePhoto where selfiePhoto.user.id = :userId")
