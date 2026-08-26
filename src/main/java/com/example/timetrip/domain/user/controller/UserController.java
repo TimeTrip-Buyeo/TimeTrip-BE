@@ -67,12 +67,28 @@ public class UserController {
         return ApiResponse.onSuccess(UserConverter.toUserInfoResponse(user));
     }
 
-    @Operation(summary = "회원 탈퇴", description = "계정을 소프트 삭제(deletedAt 기록)하고 토큰을 무효화합니다.",
+    @Operation(summary = "회원 탈퇴", description = "계정과 연관 데이터를 즉시 완전 삭제하고 토큰을 무효화합니다.",
             security = @SecurityRequirement(name = "bearerAuth"))
     @DeleteMapping("/users")
     public ApiResponse<Void> withdraw(@CurrentUser User user, HttpServletRequest request) {
         String accessToken = resolveToken(request);
         userCommandService.withdraw(user.getId(), accessToken);
+        return ApiResponse.of(SuccessCode._NO_CONTENT, null);
+    }
+
+    @Operation(summary = "카카오 계정 웹 탈퇴", description = "앱 설치 없이 웹에서 카카오 로그인 후 탈퇴를 요청합니다. Bearer 토큰이 필요 없으며, 카카오 accessToken 자체로 본인 확인을 합니다.")
+    @PostMapping("/users/kakao/withdraw")
+    public ApiResponse<Void> withdrawWithKakao(@RequestBody UserRequestDTO.SocialLoginRequest request) {
+        OAuth2UserInfo userInfo = socialLoginClient.fetchUserInfo(User.Provider.KAKAO, request.accessToken());
+        userCommandService.withdrawByProvider(User.Provider.KAKAO, userInfo.getProviderId());
+        return ApiResponse.of(SuccessCode._NO_CONTENT, null);
+    }
+
+    @Operation(summary = "구글 계정 웹 탈퇴", description = "앱 설치 없이 웹에서 구글 로그인 후 탈퇴를 요청합니다. Bearer 토큰이 필요 없으며, 구글 accessToken 자체로 본인 확인을 합니다.")
+    @PostMapping("/users/google/withdraw")
+    public ApiResponse<Void> withdrawWithGoogle(@RequestBody UserRequestDTO.SocialLoginRequest request) {
+        OAuth2UserInfo userInfo = socialLoginClient.fetchUserInfo(User.Provider.GOOGLE, request.accessToken());
+        userCommandService.withdrawByProvider(User.Provider.GOOGLE, userInfo.getProviderId());
         return ApiResponse.of(SuccessCode._NO_CONTENT, null);
     }
 

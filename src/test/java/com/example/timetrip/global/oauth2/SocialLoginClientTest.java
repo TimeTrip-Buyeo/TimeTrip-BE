@@ -31,7 +31,10 @@ class SocialLoginClientTest {
 
     private static final String KAKAO_TOKEN_INFO_URI = "https://kapi.kakao.com/v1/user/access_token_info";
     private static final String KAKAO_USER_INFO_URI = "https://kapi.kakao.com/v2/user/me";
+    private static final String GOOGLE_TOKEN_INFO_URI = "https://oauth2.googleapis.com/tokeninfo";
+    private static final String GOOGLE_USER_INFO_URI = "https://www.googleapis.com/oauth2/v3/userinfo";
     private static final String CONFIGURED_APP_ID = "1234567";
+    private static final String CONFIGURED_GOOGLE_CLIENT_ID = "google-client-id";
 
     @Mock
     private WebClient webClient;
@@ -57,6 +60,7 @@ class SocialLoginClientTest {
         socialLoginClient = new SocialLoginClient();
         ReflectionTestUtils.setField(socialLoginClient, "webClient", webClient);
         ReflectionTestUtils.setField(socialLoginClient, "kakaoAppId", CONFIGURED_APP_ID);
+        ReflectionTestUtils.setField(socialLoginClient, "googleClientId", CONFIGURED_GOOGLE_CLIENT_ID);
 
         when(webClient.get()).thenReturn(uriSpec);
     }
@@ -79,6 +83,22 @@ class SocialLoginClientTest {
 
     private void stubUserInfoCall(Map<String, Object> result) {
         when(uriSpec.uri(KAKAO_USER_INFO_URI)).thenReturn(userInfoSpec);
+        when(userInfoSpec.headers(any())).thenReturn(userInfoSpec);
+        when(userInfoSpec.retrieve()).thenReturn(userInfoResponseSpec);
+        when(userInfoResponseSpec.bodyToMono(any(ParameterizedTypeReference.class))).thenReturn(userInfoMono);
+        when(userInfoMono.block(any(Duration.class))).thenReturn(result);
+    }
+
+    private void stubGoogleTokenInfoCall(String accessToken, Map<String, Object> result) {
+        when(uriSpec.uri(GOOGLE_TOKEN_INFO_URI + "?access_token=" + accessToken)).thenReturn(tokenInfoSpec);
+        when(tokenInfoSpec.headers(any())).thenReturn(tokenInfoSpec);
+        when(tokenInfoSpec.retrieve()).thenReturn(tokenInfoResponseSpec);
+        when(tokenInfoResponseSpec.bodyToMono(any(ParameterizedTypeReference.class))).thenReturn(tokenInfoMono);
+        when(tokenInfoMono.block(any(Duration.class))).thenReturn(result);
+    }
+
+    private void stubGoogleUserInfoCall(Map<String, Object> result) {
+        when(uriSpec.uri(GOOGLE_USER_INFO_URI)).thenReturn(userInfoSpec);
         when(userInfoSpec.headers(any())).thenReturn(userInfoSpec);
         when(userInfoSpec.retrieve()).thenReturn(userInfoResponseSpec);
         when(userInfoResponseSpec.bodyToMono(any(ParameterizedTypeReference.class))).thenReturn(userInfoMono);
@@ -122,5 +142,26 @@ class SocialLoginClientTest {
                 .hasFieldOrPropertyWithValue("baseErrorCode", SecurityErrorCode.INVALID_SOCIAL_TOKEN);
 
         verify(uriSpec, never()).uri(KAKAO_USER_INFO_URI);
+    }
+
+    @Test
+    void fetchUserInfo_google_success_whenAudMatches() {
+        stubGoogleTokenInfoCall("test-token", Map.of("aud", CONFIGURED_GOOGLE_CLIENT_ID));
+        stubGoogleUserInfoCall(Map.of("sub", "999", "name", "홍길동", "picture", "http://img.example/1.png"));
+
+        OAuth2UserInfo result = socialLoginClient.fetchUserInfo(User.Provider.GOOGLE, "test-token");
+
+        assertThat(result.getProviderId()).isEqualTo("999");
+    }
+
+    @Test
+    void fetchUserInfo_google_throwsWhenAudMismatches() {
+        stubGoogleTokenInfoCall("test-token", Map.of("aud", "some-other-client-id"));
+
+        assertThatThrownBy(() -> socialLoginClient.fetchUserInfo(User.Provider.GOOGLE, "test-token"))
+                .isInstanceOf(AuthException.class)
+                .hasFieldOrPropertyWithValue("baseErrorCode", SecurityErrorCode.INVALID_SOCIAL_TOKEN);
+
+        verify(uriSpec, never()).uri(GOOGLE_USER_INFO_URI);
     }
 }

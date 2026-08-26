@@ -36,7 +36,10 @@ public class SecurityConfig {
             "/auth/token/reissue",
             "/users/kakao",
             "/users/google",
-            "/users/dev"
+            "/users/dev",
+            "/users/kakao/withdraw",
+            "/users/google/withdraw",
+            "/account-deletion.html"
     };
 
     @Bean
