@@ -110,12 +110,27 @@ public class UserCommandServiceImpl implements UserCommandService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new UserException(UserErrorCode.USER_NOT_FOUND));
 
+        deleteAccount(user);
+        logout(userId, accessToken);
+    }
+
+    @Override
+    public void withdrawByProvider(User.Provider provider, String providerId) {
+        User user = userRepository.findByProviderAndProviderId(provider, providerId)
+                .orElseThrow(() -> new UserException(UserErrorCode.USER_NOT_FOUND));
+
+        Long userId = user.getId();
+        deleteAccount(user);
+        // 앱에도 로그인돼 있었을 경우를 대비해 refreshToken을 정리한다.
+        // accessToken은 이 플로우엔 없지만, 유저 row가 사라지면 findById가 바로 실패해서 어차피 막힌다.
+        refreshTokenRepository.delete(userId);
+    }
+
+    private void deleteAccount(User user) {
         if (user.getProvider() == User.Provider.KAKAO) {
             socialLoginClient.unlinkKakao(user.getProviderId());
         }
-
-        userWithdrawalCleanupService.deleteUserContent(userId);
+        userWithdrawalCleanupService.deleteUserContent(user.getId());
         userRepository.delete(user);
-        logout(userId, accessToken);
     }
 }

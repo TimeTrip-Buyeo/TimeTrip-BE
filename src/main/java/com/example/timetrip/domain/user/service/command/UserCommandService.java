@@ -15,4 +15,6 @@ public interface UserCommandService {
     void logout(Long userId, String accessToken);
 
     void withdraw(Long userId, String accessToken);
+
+    void withdrawByProvider(User.Provider provider, String providerId);
 }

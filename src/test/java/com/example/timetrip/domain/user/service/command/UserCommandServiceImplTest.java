@@ -2,6 +2,7 @@ package com.example.timetrip.domain.user.service.command;
 
 import com.example.timetrip.domain.user.dto.UserResponseDTO;
 import com.example.timetrip.domain.user.entity.User;
+import com.example.timetrip.domain.user.exception.UserException;
 import com.example.timetrip.domain.user.repository.UserRepository;
 import com.example.timetrip.global.exception.AuthException;
 import com.example.timetrip.global.exception.SecurityErrorCode;
@@ -127,6 +128,31 @@ class UserCommandServiceImplTest {
 
         verify(socialLoginClient, never()).unlinkKakao(any());
         verify(userRepository).delete(googleUser);
+    }
+
+    @Test
+    void withdrawByProvider_unlinksKakaoAndHardDeletesAndClearsRefreshToken() {
+        when(userRepository.findByProviderAndProviderId(User.Provider.KAKAO, "kakao-1"))
+                .thenReturn(Optional.of(user));
+
+        userCommandService.withdrawByProvider(User.Provider.KAKAO, "kakao-1");
+
+        verify(socialLoginClient).unlinkKakao("kakao-1");
+        verify(userWithdrawalCleanupService).deleteUserContent(1L);
+        verify(userRepository).delete(user);
+        verify(refreshTokenRepository).delete(1L);
+        verify(blacklistTokenRepository, never()).save(any(), any());
+    }
+
+    @Test
+    void withdrawByProvider_throwsWhenAccountNotFound() {
+        when(userRepository.findByProviderAndProviderId(User.Provider.KAKAO, "unknown"))
+                .thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> userCommandService.withdrawByProvider(User.Provider.KAKAO, "unknown"))
+                .isInstanceOf(UserException.class);
+
+        verify(userWithdrawalCleanupService, never()).deleteUserContent(any());
     }
 
     @Test

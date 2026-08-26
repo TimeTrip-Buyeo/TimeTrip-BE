@@ -76,6 +76,22 @@ public class UserController {
         return ApiResponse.of(SuccessCode._NO_CONTENT, null);
     }
 
+    @Operation(summary = "카카오 계정 웹 탈퇴", description = "앱 설치 없이 웹에서 카카오 로그인 후 탈퇴를 요청합니다. Bearer 토큰이 필요 없으며, 카카오 accessToken 자체로 본인 확인을 합니다.")
+    @PostMapping("/users/kakao/withdraw")
+    public ApiResponse<Void> withdrawWithKakao(@RequestBody UserRequestDTO.SocialLoginRequest request) {
+        OAuth2UserInfo userInfo = socialLoginClient.fetchUserInfo(User.Provider.KAKAO, request.accessToken());
+        userCommandService.withdrawByProvider(User.Provider.KAKAO, userInfo.getProviderId());
+        return ApiResponse.of(SuccessCode._NO_CONTENT, null);
+    }
+
+    @Operation(summary = "구글 계정 웹 탈퇴", description = "앱 설치 없이 웹에서 구글 로그인 후 탈퇴를 요청합니다. Bearer 토큰이 필요 없으며, 구글 accessToken 자체로 본인 확인을 합니다.")
+    @PostMapping("/users/google/withdraw")
+    public ApiResponse<Void> withdrawWithGoogle(@RequestBody UserRequestDTO.SocialLoginRequest request) {
+        OAuth2UserInfo userInfo = socialLoginClient.fetchUserInfo(User.Provider.GOOGLE, request.accessToken());
+        userCommandService.withdrawByProvider(User.Provider.GOOGLE, userInfo.getProviderId());
+        return ApiResponse.of(SuccessCode._NO_CONTENT, null);
+    }
+
     private String resolveToken(HttpServletRequest request) {
         String bearer = request.getHeader("Authorization");
         if (StringUtils.hasText(bearer) && bearer.startsWith("Bearer ")) {
