@@ -39,6 +39,8 @@ public class SecurityConfig {
             "/users/dev",
             "/users/kakao/withdraw",
             "/users/google/withdraw",
+            "/privacy",
+            "/privacy.html",
             "/account-deletion.html"
     };
 
