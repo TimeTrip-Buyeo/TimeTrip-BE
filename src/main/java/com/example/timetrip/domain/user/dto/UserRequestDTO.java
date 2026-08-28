@@ -20,8 +20,10 @@ public class UserRequestDTO {
     ) {
     }
 
+    // 리뷰/심사용 고정 계정 로그인 전용. loginId/password는 app.dev-login.accounts에 설정된 고정 계정만 통과한다.
     public record DevLoginRequest(
-            String email
+            String loginId,
+            String password
     ) {
     }
 }
