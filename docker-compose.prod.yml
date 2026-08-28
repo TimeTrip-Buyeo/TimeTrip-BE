@@ -19,7 +19,6 @@ services:
       - .env
     environment:
       REDIS_HOST: redis
-      DEV_LOGIN_ENABLED: "false"    # .env에 잘못 켜져 들어와도 운영에서는 항상 강제로 끔 (environment:가 env_file:보다 우선)
     restart: unless-stopped
 
   caddy:
