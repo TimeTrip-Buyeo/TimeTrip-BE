@@ -23,5 +23,6 @@ public class WebMvcConfig implements WebMvcConfigurer {
     @Override
     public void addViewControllers(ViewControllerRegistry registry) {
         registry.addRedirectViewController("/", "/swagger-ui.html");
+        registry.addViewController("/privacy").setViewName("forward:/privacy.html");
     }
 }
