@@ -5,6 +5,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.redis.RedisConnectionFailureException;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
 
@@ -69,5 +70,27 @@ class ReviewLoginRateLimiterTest {
         rateLimiter.reset("reviewer");
 
         verify(redisTemplate).delete("review-login:fail:reviewer");
+    }
+
+    @Test
+    void isBlocked_failsOpenWhenRedisIsDown() {
+        when(redisTemplate.opsForValue()).thenThrow(new RedisConnectionFailureException("down"));
+
+        assertThat(rateLimiter.isBlocked("reviewer")).isFalse();
+    }
+
+    @Test
+    void recordFailure_doesNotThrowWhenRedisIsDown() {
+        when(redisTemplate.opsForValue()).thenThrow(new RedisConnectionFailureException("down"));
+
+        rateLimiter.recordFailure("reviewer");
+    }
+
+    @Test
+    void reset_doesNotThrowWhenRedisIsDown() {
+        org.mockito.Mockito.doThrow(new RedisConnectionFailureException("down"))
+                .when(redisTemplate).delete("review-login:fail:reviewer");
+
+        rateLimiter.reset("reviewer");
     }
 }

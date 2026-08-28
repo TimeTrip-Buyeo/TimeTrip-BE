@@ -38,6 +38,10 @@ public class DevLoginController {
     // 아이디 존재 여부가 새어나가는 것을 최소화하기 위한 더미 값.
     private static final String DUMMY_PASSWORD = "dummy-password-for-constant-time-compare";
 
+    // 등록되지 않은 loginId는 공격자가 임의로 지정한 값 그대로 rate limit 키를 만들면
+    // Redis에 키가 무제한으로 쌓일 수 있어, 존재하지 않는 아이디는 이 공용 버킷 하나로 묶는다.
+    private static final String UNKNOWN_ACCOUNT_BUCKET = "__unknown__";
+
     private final UserCommandService userCommandService;
     private final ReviewAccountRegistry reviewAccountRegistry;
     private final ReviewLoginRateLimiter reviewLoginRateLimiter;
@@ -60,11 +64,15 @@ public class DevLoginController {
             throw new AuthException(SecurityErrorCode.INVALID_REVIEW_LOGIN_CREDENTIALS);
         }
 
-        if (reviewLoginRateLimiter.isBlocked(loginId)) {
+        ReviewAccountRegistry.ReviewAccount account = reviewAccountRegistry.find(loginId).orElse(null);
+        // rate limit 키는 loginId를 그대로 쓰지 않고, 등록된 계정일 때만 loginId를 쓰고
+        // 그 외에는 공용 버킷으로 묶어서 Redis 키 공간을 설정된 계정 수 + 1로 제한한다.
+        String rateLimitKey = account != null ? loginId : UNKNOWN_ACCOUNT_BUCKET;
+
+        if (reviewLoginRateLimiter.isBlocked(rateLimitKey)) {
             throw new AuthException(SecurityErrorCode.REVIEW_LOGIN_TOO_MANY_ATTEMPTS);
         }
 
-        ReviewAccountRegistry.ReviewAccount account = reviewAccountRegistry.find(loginId).orElse(null);
         String expectedPassword = account != null ? account.password() : DUMMY_PASSWORD;
 
         boolean passwordMatches = MessageDigest.isEqual(
@@ -73,11 +81,11 @@ public class DevLoginController {
         );
 
         if (account == null || !passwordMatches) {
-            reviewLoginRateLimiter.recordFailure(loginId);
+            reviewLoginRateLimiter.recordFailure(rateLimitKey);
             throw new AuthException(SecurityErrorCode.INVALID_REVIEW_LOGIN_CREDENTIALS);
         }
 
-        reviewLoginRateLimiter.reset(loginId);
+        reviewLoginRateLimiter.reset(rateLimitKey);
         DevOAuth2UserInfo userInfo = new DevOAuth2UserInfo(account.email());
         return ApiResponse.onSuccess(userCommandService.login(userInfo, User.Provider.DEV));
     }

@@ -72,8 +72,8 @@ class DevLoginControllerTest {
     }
 
     @Test
-    void loginWithDev_throwsOnUnknownLoginId() {
-        when(reviewLoginRateLimiter.isBlocked("nobody")).thenReturn(false);
+    void loginWithDev_throwsOnUnknownLoginId_andRateLimitsSharedUnknownBucketNotTheArbitraryLoginId() {
+        when(reviewLoginRateLimiter.isBlocked("__unknown__")).thenReturn(false);
         when(reviewAccountRegistry.find("nobody")).thenReturn(java.util.Optional.empty());
 
         assertThatThrownBy(() -> devLoginController.loginWithDev(
@@ -81,12 +81,15 @@ class DevLoginControllerTest {
                 .isInstanceOf(AuthException.class)
                 .hasFieldOrPropertyWithValue("baseErrorCode", SecurityErrorCode.INVALID_REVIEW_LOGIN_CREDENTIALS);
 
-        verify(reviewLoginRateLimiter).recordFailure("nobody");
+        // 등록되지 않은 loginId 그대로로 Redis 키를 만들지 않고, 공용 버킷으로만 rate limit이 걸려야 한다.
+        verify(reviewLoginRateLimiter).recordFailure("__unknown__");
+        verify(reviewLoginRateLimiter, never()).recordFailure("nobody");
         verify(userCommandService, never()).login(any(), any());
     }
 
     @Test
     void loginWithDev_throwsWhenRateLimited() {
+        when(reviewAccountRegistry.find("reviewer")).thenReturn(java.util.Optional.of(reviewerAccount));
         when(reviewLoginRateLimiter.isBlocked("reviewer")).thenReturn(true);
 
         assertThatThrownBy(() -> devLoginController.loginWithDev(
@@ -94,7 +97,6 @@ class DevLoginControllerTest {
                 .isInstanceOf(AuthException.class)
                 .hasFieldOrPropertyWithValue("baseErrorCode", SecurityErrorCode.REVIEW_LOGIN_TOO_MANY_ATTEMPTS);
 
-        verify(reviewAccountRegistry, never()).find(any());
         verify(userCommandService, never()).login(any(), any());
     }
 
