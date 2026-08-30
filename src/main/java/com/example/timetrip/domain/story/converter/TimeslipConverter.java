@@ -104,6 +104,8 @@ public class TimeslipConverter {
         return new TimeslipResponseDTO.AudioGuideResponse(
                 audioFile.getId(),
                 story.getId(),
+                null,
+                "db",
                 CollectionResponseDTO.resolveStoryTitle(story, language),
                 audioFile.getLanguage(),
                 encodeHttpUrl(audioFile.getFilePath()),

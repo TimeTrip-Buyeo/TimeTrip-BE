@@ -59,6 +59,8 @@ public class TimeslipResponseDTO {
     public record AudioGuideResponse(
             Long audioGuideId,
             Long storyId,
+            String externalAudioGuideId,
+            String source,
             String title,
             String language,
             String filePath,

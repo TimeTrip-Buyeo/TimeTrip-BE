@@ -27,13 +27,15 @@ public class OdiiAudioGuideQueryServiceImpl implements OdiiAudioGuideQueryServic
     private String serviceKey;
 
     @Override
-    public List<OdiiAudioGuideCandidate> findNearbyKoreanStories(
+    public List<OdiiAudioGuideCandidate> findNearbyStories(
             double latitude,
             double longitude,
             int radiusMeters,
-            int numOfRows
+            int numOfRows,
+            String language
     ) {
         String encodedServiceKey = URLEncoder.encode(serviceKey, StandardCharsets.UTF_8);
+        String langCode = toOdiiLanguageCode(language);
 
         String body = openApiWebClient.getOdiiWebClient().get()
                 .uri(uriBuilder -> uriBuilder
@@ -42,7 +44,7 @@ public class OdiiAudioGuideQueryServiceImpl implements OdiiAudioGuideQueryServic
                         .queryParam("MobileOS", "AND")
                         .queryParam("MobileApp", "TimeTrip")
                         .queryParam("_type", "json")
-                        .queryParam("langCode", "ko")
+                        .queryParam("langCode", langCode)
                         .queryParam("mapX", longitude)
                         .queryParam("mapY", latitude)
                         .queryParam("radius", radiusMeters)
@@ -65,6 +67,18 @@ public class OdiiAudioGuideQueryServiceImpl implements OdiiAudioGuideQueryServic
             addIfValid(candidates, item);
         }
         return candidates;
+    }
+
+    private String toOdiiLanguageCode(String language) {
+        if (language == null || language.isBlank()) {
+            return "ko";
+        }
+        return switch (language.toLowerCase()) {
+            case "en" -> "en";
+            case "ja", "jp" -> "ja";
+            case "zh", "cn1" -> "cn1";
+            default -> "ko";
+        };
     }
 
     private void addIfValid(List<OdiiAudioGuideCandidate> candidates, JsonNode item) {

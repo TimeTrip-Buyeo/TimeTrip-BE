@@ -4,6 +4,7 @@ import com.example.timetrip.domain.collection.entity.CollectionItem;
 import com.example.timetrip.domain.collection.repository.CollectionItemRepository;
 import com.example.timetrip.domain.collection.repository.UserCollectionRepository;
 import com.example.timetrip.domain.spot.entity.Spot;
+import com.example.timetrip.domain.spot.repository.SpotRepository;
 import com.example.timetrip.domain.story.dto.TimeslipResponseDTO;
 import com.example.timetrip.domain.story.entity.AudioFile;
 import com.example.timetrip.domain.story.entity.Story;
@@ -33,11 +34,16 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class TimeslipQueryServiceImplTest {
 
+    @Mock
+    private SpotRepository spotRepository;
     @Mock
     private StoryRepository storyRepository;
     @Mock
@@ -50,12 +56,18 @@ class TimeslipQueryServiceImplTest {
     private TimeslipPhotoRepository timeslipPhotoRepository;
     @Mock
     private FileStorageService fileStorageService;
+    @Mock
+    private OdiiAudioGuideQueryService odiiAudioGuideQueryService;
 
     @InjectMocks
     private TimeslipQueryServiceImpl timeslipQueryService;
 
     private final User user = User.builder().id(1L).language("ko").build();
-    private final Spot spot = Spot.builder().id(10L).nameKo("부소산성").build();
+    private final Spot spot = Spot.builder()
+            .id(10L)
+            .nameKo("부소산성")
+            .location(Spot.toPoint(36.2819, 126.9125))
+            .build();
 
     @Test
     void getTimeslipOverlay_success_returnsOverlayWithAcquiredFlag() {
@@ -184,11 +196,46 @@ class TimeslipQueryServiceImplTest {
     }
 
     @Test
-    void getNormalAudioGuideBySpotId_success_returnsNormalStoryAudioGuide() {
+    void getNormalAudioGuideBySpotId_success_returnsOpenApiAudioGuideFirst() {
+        OdiiAudioGuideQueryService.OdiiAudioGuideCandidate openApiGuide =
+                new OdiiAudioGuideQueryService.OdiiAudioGuideCandidate(
+                        "9001",
+                        "부소산성 기본 가이드",
+                        "Open API 스크립트",
+                        "https://example.com/odii.mp3",
+                        120,
+                        30.0
+                );
+        when(spotRepository.findById(10L)).thenReturn(Optional.of(spot));
+        when(odiiAudioGuideQueryService.findNearbyStories(36.2819, 126.9125, 500, 10, "ko"))
+                .thenReturn(List.of(openApiGuide));
+
+        TimeslipResponseDTO.AudioGuideResponse response =
+                timeslipQueryService.getNormalAudioGuideBySpotId(10L, "ko");
+
+        assertThat(response.audioGuideId()).isNull();
+        assertThat(response.storyId()).isNull();
+        assertThat(response.externalAudioGuideId()).isEqualTo("9001");
+        assertThat(response.source()).isEqualTo("odii");
+        assertThat(response.title()).isEqualTo("부소산성 기본 가이드");
+        assertThat(response.language()).isEqualTo("ko");
+        assertThat(response.filePath()).isEqualTo("https://example.com/odii.mp3");
+        assertThat(response.script()).isEqualTo("Open API 스크립트");
+        assertThat(response.availableLanguages()).containsExactly("ko");
+        verify(storyRepository, never()).findAllBySpotIdAndStoryTypeOrderByIdAsc(10L, Story.StoryType.NORMAL);
+    }
+
+    @Test
+    void getNormalAudioGuideBySpotId_success_fallsBackToDbWhenOpenApiHasNoGuide() {
         Story normal = story(200L, Story.StoryType.NORMAL, null, null);
         AudioFile audioFile = audioFile(300L, normal, "ko");
+        when(spotRepository.findById(10L)).thenReturn(Optional.of(spot));
+        when(odiiAudioGuideQueryService.findNearbyStories(36.2819, 126.9125, 500, 10, "ko"))
+                .thenReturn(List.of());
         when(storyRepository.findAllBySpotIdAndStoryTypeOrderByIdAsc(10L, Story.StoryType.NORMAL))
                 .thenReturn(List.of(normal));
+        when(audioFileRepository.findFirstByStoryIdAndLanguageIgnoreCase(200L, "ko"))
+                .thenReturn(Optional.of(audioFile));
         when(audioFileRepository.findAllByStoryIdOrderByLanguageAsc(200L)).thenReturn(List.of(audioFile));
 
         TimeslipResponseDTO.AudioGuideResponse response =
@@ -196,11 +243,45 @@ class TimeslipQueryServiceImplTest {
 
         assertThat(response.storyId()).isEqualTo(200L);
         assertThat(response.audioGuideId()).isEqualTo(300L);
+        assertThat(response.externalAudioGuideId()).isNull();
+        assertThat(response.source()).isEqualTo("db");
         assertThat(response.title()).isEqualTo("스토리200");
     }
 
     @Test
+    void getNormalAudioGuideBySpotId_success_skipsOpenApiForDbFallbackSpot() {
+        Spot fallbackSpot = Spot.builder()
+                .id(8L)
+                .nameKo("무량사(부여)")
+                .location(Spot.toPoint(36.3070, 126.8070))
+                .build();
+        Story normal = Story.builder()
+                .id(200L)
+                .spot(fallbackSpot)
+                .storyType(Story.StoryType.NORMAL)
+                .titleKo("무량사 기본 가이드")
+                .build();
+        AudioFile audioFile = audioFile(300L, normal, "ko");
+        when(spotRepository.findById(8L)).thenReturn(Optional.of(fallbackSpot));
+        when(storyRepository.findAllBySpotIdAndStoryTypeOrderByIdAsc(8L, Story.StoryType.NORMAL))
+                .thenReturn(List.of(normal));
+        when(audioFileRepository.findFirstByStoryIdAndLanguageIgnoreCase(200L, "ko"))
+                .thenReturn(Optional.of(audioFile));
+        when(audioFileRepository.findAllByStoryIdOrderByLanguageAsc(200L)).thenReturn(List.of(audioFile));
+
+        TimeslipResponseDTO.AudioGuideResponse response =
+                timeslipQueryService.getNormalAudioGuideBySpotId(8L, "ko");
+
+        assertThat(response.source()).isEqualTo("db");
+        assertThat(response.storyId()).isEqualTo(200L);
+        verifyNoInteractions(odiiAudioGuideQueryService);
+    }
+
+    @Test
     void getNormalAudioGuideBySpotId_throwsWhenNormalStoryNotFound() {
+        when(spotRepository.findById(10L)).thenReturn(Optional.of(spot));
+        when(odiiAudioGuideQueryService.findNearbyStories(36.2819, 126.9125, 500, 10, "ko"))
+                .thenReturn(List.of());
         when(storyRepository.findAllBySpotIdAndStoryTypeOrderByIdAsc(10L, Story.StoryType.NORMAL))
                 .thenReturn(List.of());
 
@@ -213,8 +294,17 @@ class TimeslipQueryServiceImplTest {
     void getNormalAudioGuideBySpotId_fallsBackToKoWhenRequestedLanguageMissing() {
         Story normal = story(200L, Story.StoryType.NORMAL, null, null);
         AudioFile ko = audioFile(300L, normal, "ko");
+        when(spotRepository.findById(10L)).thenReturn(Optional.of(spot));
+        when(odiiAudioGuideQueryService.findNearbyStories(36.2819, 126.9125, 500, 10, "en"))
+                .thenReturn(List.of());
+        when(odiiAudioGuideQueryService.findNearbyStories(36.2819, 126.9125, 500, 10, "ko"))
+                .thenReturn(List.of());
         when(storyRepository.findAllBySpotIdAndStoryTypeOrderByIdAsc(10L, Story.StoryType.NORMAL))
                 .thenReturn(List.of(normal));
+        when(audioFileRepository.findFirstByStoryIdAndLanguageIgnoreCase(200L, "en"))
+                .thenReturn(Optional.empty());
+        when(audioFileRepository.findFirstByStoryIdAndLanguageIgnoreCase(200L, "ko"))
+                .thenReturn(Optional.of(ko));
         when(audioFileRepository.findAllByStoryIdOrderByLanguageAsc(200L)).thenReturn(List.of(ko));
 
         TimeslipResponseDTO.AudioGuideResponse response =
