@@ -48,7 +48,6 @@ public class OdiiAudioGuideQueryServiceImpl implements OdiiAudioGuideQueryServic
                         .queryParam("mapX", longitude)
                         .queryParam("mapY", latitude)
                         .queryParam("radius", radiusMeters)
-                        .queryParam("arrange", "E")
                         .queryParam("numOfRows", numOfRows)
                         .queryParam("pageNo", 1)
                         .build())
