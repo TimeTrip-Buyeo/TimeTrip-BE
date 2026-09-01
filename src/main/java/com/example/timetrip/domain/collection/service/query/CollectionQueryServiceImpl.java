@@ -50,11 +50,11 @@ public class CollectionQueryServiceImpl implements CollectionQueryService {
             CollectionItem.ItemType type,
             String language
     ) {
-        if (!storyRepository.existsById(storyId)) {
-            throw new StoryException(StoryErrorCode.STORY_NOT_FOUND);
-        }
+        Story story = storyRepository.findById(storyId)
+                .orElseThrow(() -> new StoryException(StoryErrorCode.STORY_NOT_FOUND));
 
-        List<CollectionItem> collectionItems = findCollectionItems(storyId, spotId, type);
+        List<Long> storyIds = findTopicStoryIds(story);
+        List<CollectionItem> collectionItems = findCollectionItems(storyIds, spotId, type);
 
         Map<Long, LocalDateTime> acquiredAtByItemId = findAcquiredAtByItemId(user.getId(), collectionItems);
         return CollectionConverter.toCollectionItemListResponse(collectionItems, acquiredAtByItemId, language);
@@ -95,7 +95,7 @@ public class CollectionQueryServiceImpl implements CollectionQueryService {
                 user.getId(), itemsByStoryId.values().stream().flatMap(List::stream).toList()
         );
 
-        // 여러 스팟의 story가 같은 대주제(topic)를 공유하므로, topic 단위로 묶어서 하나의 카드로 노출한다.
+        // 여러 스팟의 story가 같은 대주제(topic)를 공유하므로, 같은 타입/월 범위의 topic 단위로 묶어서 하나의 카드로 노출한다.
         Map<String, List<Story>> storiesByTopic = stories.stream()
                 .collect(Collectors.groupingBy(this::topicKey, LinkedHashMap::new, Collectors.toList()));
 
@@ -154,9 +154,10 @@ public class CollectionQueryServiceImpl implements CollectionQueryService {
 
     // topicKo가 비어있는 story는 아직 대주제가 배정되지 않은 것이므로 story 단위로 각자 별도 카드로 노출한다.
     private String topicKey(Story story) {
-        return story.getTopicKo() != null && !story.getTopicKo().isBlank()
-                ? story.getTopicKo()
-                : "story-" + story.getId();
+        if (story.getTopicKo() == null || story.getTopicKo().isBlank()) {
+            return "story-" + story.getId();
+        }
+        return story.getStoryType() + "|" + story.getStartMonth() + "|" + story.getEndMonth() + "|" + story.getTopicKo();
     }
 
     private Map<Long, List<CollectionItem>> findItemsByStoryId(List<Story> stories) {
@@ -183,21 +184,37 @@ public class CollectionQueryServiceImpl implements CollectionQueryService {
         return storyRepository.findAllBySpotIdAndStoryTypeOrderByIdAsc(spotId, storyType);
     }
 
+    private List<Long> findTopicStoryIds(Story story) {
+        if (story.getTopicKo() == null || story.getTopicKo().isBlank()) {
+            return List.of(story.getId());
+        }
+
+        return storyRepository.findAllByStoryTypeAndTopicKoAndStartMonthAndEndMonthOrderByIdAsc(
+                        story.getStoryType(),
+                        story.getTopicKo(),
+                        story.getStartMonth(),
+                        story.getEndMonth()
+                )
+                .stream()
+                .map(Story::getId)
+                .toList();
+    }
+
     private List<CollectionItem> findCollectionItems(
-            Long storyId,
+            List<Long> storyIds,
             Long spotId,
             CollectionItem.ItemType type
     ) {
         if (spotId == null && type == null) {
-            return collectionItemRepository.findAllByStoryIdOrderByIdAsc(storyId);
+            return collectionItemRepository.findAllByStoryIdInOrderByIdAsc(storyIds);
         }
         if (spotId == null) {
-            return collectionItemRepository.findAllByStoryIdAndTypeOrderByIdAsc(storyId, type);
+            return collectionItemRepository.findAllByStoryIdInAndTypeOrderByIdAsc(storyIds, type);
         }
         if (type == null) {
-            return collectionItemRepository.findAllByStoryIdAndSpotIdOrderByIdAsc(storyId, spotId);
+            return collectionItemRepository.findAllByStoryIdInAndSpotIdOrderByIdAsc(storyIds, spotId);
         }
-        return collectionItemRepository.findAllByStoryIdAndSpotIdAndTypeOrderByIdAsc(storyId, spotId, type);
+        return collectionItemRepository.findAllByStoryIdInAndSpotIdAndTypeOrderByIdAsc(storyIds, spotId, type);
     }
 
     private Map<Long, LocalDateTime> findAcquiredAtByItemId(Long userId, List<CollectionItem> collectionItems) {

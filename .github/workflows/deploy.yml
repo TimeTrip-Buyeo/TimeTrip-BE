@@ -81,6 +81,14 @@ jobs:
                 exit 1
               fi
             done
+            if grep -q "^SWAGGER_BASIC_AUTH_ENABLED=true" .env; then
+              for name in SWAGGER_BASIC_AUTH_USERNAME SWAGGER_BASIC_AUTH_PASSWORD; do
+                if ! grep -q "^${name}=.\+" .env; then
+                  echo "Missing required env when Swagger Basic Auth is enabled: ${name}"
+                  exit 1
+                fi
+              done
+            fi
 
       - name: Deploy on EC2
         uses: appleboy/ssh-action@v1.0.3

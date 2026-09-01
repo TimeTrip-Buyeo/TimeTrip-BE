@@ -18,7 +18,21 @@ public interface CollectionItemRepository extends JpaRepository<CollectionItem, 
     @EntityGraph(attributePaths = {"story", "spot"})
     List<CollectionItem> findAllByStoryIdOrderByIdAsc(Long storyId);
 
+    @EntityGraph(attributePaths = {"story", "spot"})
     List<CollectionItem> findAllByStoryIdInOrderByIdAsc(List<Long> storyIds);
+
+    @EntityGraph(attributePaths = {"story", "spot"})
+    List<CollectionItem> findAllByStoryIdInAndTypeOrderByIdAsc(List<Long> storyIds, CollectionItem.ItemType type);
+
+    @EntityGraph(attributePaths = {"story", "spot"})
+    List<CollectionItem> findAllByStoryIdInAndSpotIdOrderByIdAsc(List<Long> storyIds, Long spotId);
+
+    @EntityGraph(attributePaths = {"story", "spot"})
+    List<CollectionItem> findAllByStoryIdInAndSpotIdAndTypeOrderByIdAsc(
+            List<Long> storyIds,
+            Long spotId,
+            CollectionItem.ItemType type
+    );
 
     // 스토리 1개당 도감아이템 1개 전제 (타임슬립 AR 카메라 화면용)
     Optional<CollectionItem> findFirstByStoryIdOrderByIdAsc(Long storyId);
