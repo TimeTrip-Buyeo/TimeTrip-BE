@@ -95,7 +95,7 @@ public class CollectionQueryServiceImpl implements CollectionQueryService {
                 user.getId(), itemsByStoryId.values().stream().flatMap(List::stream).toList()
         );
 
-        // 여러 스팟의 story가 같은 대주제(topic)를 공유하므로, topic 단위로 묶어서 하나의 카드로 노출한다.
+        // 여러 스팟의 story가 같은 대주제(topic)를 공유하므로, 같은 타입/월 범위의 topic 단위로 묶어서 하나의 카드로 노출한다.
         Map<String, List<Story>> storiesByTopic = stories.stream()
                 .collect(Collectors.groupingBy(this::topicKey, LinkedHashMap::new, Collectors.toList()));
 
@@ -154,9 +154,10 @@ public class CollectionQueryServiceImpl implements CollectionQueryService {
 
     // topicKo가 비어있는 story는 아직 대주제가 배정되지 않은 것이므로 story 단위로 각자 별도 카드로 노출한다.
     private String topicKey(Story story) {
-        return story.getTopicKo() != null && !story.getTopicKo().isBlank()
-                ? story.getTopicKo()
-                : "story-" + story.getId();
+        if (story.getTopicKo() == null || story.getTopicKo().isBlank()) {
+            return "story-" + story.getId();
+        }
+        return story.getStoryType() + "|" + story.getStartMonth() + "|" + story.getEndMonth() + "|" + story.getTopicKo();
     }
 
     private Map<Long, List<CollectionItem>> findItemsByStoryId(List<Story> stories) {
@@ -188,7 +189,12 @@ public class CollectionQueryServiceImpl implements CollectionQueryService {
             return List.of(story.getId());
         }
 
-        return storyRepository.findAllByStoryTypeAndTopicKoOrderByIdAsc(story.getStoryType(), story.getTopicKo())
+        return storyRepository.findAllByStoryTypeAndTopicKoAndStartMonthAndEndMonthOrderByIdAsc(
+                        story.getStoryType(),
+                        story.getTopicKo(),
+                        story.getStartMonth(),
+                        story.getEndMonth()
+                )
                 .stream()
                 .map(Story::getId)
                 .toList();

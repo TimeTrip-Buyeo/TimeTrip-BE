@@ -26,7 +26,12 @@ public interface StoryRepository extends JpaRepository<Story, Long> {
     List<Story> findAllBySpotIdAndStoryTypeOrderByIdAsc(Long spotId, Story.StoryType storyType);
 
     @EntityGraph(attributePaths = "spot")
-    List<Story> findAllByStoryTypeAndTopicKoOrderByIdAsc(Story.StoryType storyType, String topicKo);
+    List<Story> findAllByStoryTypeAndTopicKoAndStartMonthAndEndMonthOrderByIdAsc(
+            Story.StoryType storyType,
+            String topicKo,
+            Integer startMonth,
+            Integer endMonth
+    );
 
     // 스팟별로 개별 조회하는 대신 한 번에 배치 조회하기 위한 메서드.
     // id asc로 정렬해서, 한 스팟에 같은 타입 스토리가 여러 건 있어도 호출측이 결정적으로

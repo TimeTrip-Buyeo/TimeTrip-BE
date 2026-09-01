@@ -8,7 +8,6 @@
 - `seed.sql`: `spot` 초기 데이터만 포함
 - `story_audio_seed.sql`: story 및 audio_file 초기 데이터
 - `collection_item_seed.sql`: collection_item 및 collection_item_pose 초기 데이터
-- `audio_file_update.sql`: audio_file의 실제 S3 오디오 URL 반영
 - `collection_item_image_update.sql`: collection_item/collection_item_pose의 실제 S3 이미지 URL 반영
 - `verify_media_url_placeholders.sql`: TODO 이미지/오디오 URL 잔존 여부 검증
 
@@ -32,7 +31,6 @@ psql -h localhost -p 5433 -U timetrip -d timetrip -f db/rds/schema.sql
 psql -h localhost -p 5433 -U timetrip -d timetrip -f db/rds/seed.sql
 psql -h localhost -p 5433 -U timetrip -d timetrip -f db/rds/story_audio_seed.sql
 psql -h localhost -p 5433 -U timetrip -d timetrip -f db/rds/collection_item_seed.sql
-psql -h localhost -p 5433 -U timetrip -d timetrip -f db/rds/audio_file_update.sql
 psql -h localhost -p 5433 -U timetrip -d timetrip -f db/rds/collection_item_image_update.sql
 psql -h localhost -p 5433 -U timetrip -d timetrip -f db/rds/verify_media_url_placeholders.sql
 psql -h localhost -p 5433 -U timetrip -d timetrip -c "select id, name_ko, spot_type from spot order by id;"
@@ -53,7 +51,6 @@ psql -h <RDS_ENDPOINT> -p 5432 -U <RDS_USERNAME> -d timetrip_db -f db/rds/schema
 psql -h <RDS_ENDPOINT> -p 5432 -U <RDS_USERNAME> -d timetrip_db -f db/rds/seed.sql
 psql -h <RDS_ENDPOINT> -p 5432 -U <RDS_USERNAME> -d timetrip_db -f db/rds/story_audio_seed.sql
 psql -h <RDS_ENDPOINT> -p 5432 -U <RDS_USERNAME> -d timetrip_db -f db/rds/collection_item_seed.sql
-psql -h <RDS_ENDPOINT> -p 5432 -U <RDS_USERNAME> -d timetrip_db -f db/rds/audio_file_update.sql
 psql -h <RDS_ENDPOINT> -p 5432 -U <RDS_USERNAME> -d timetrip_db -f db/rds/collection_item_image_update.sql
 psql -h <RDS_ENDPOINT> -p 5432 -U <RDS_USERNAME> -d timetrip_db -f db/rds/verify_media_url_placeholders.sql
 ```
