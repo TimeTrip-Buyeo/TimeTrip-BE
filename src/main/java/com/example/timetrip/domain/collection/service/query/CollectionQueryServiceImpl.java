@@ -50,11 +50,11 @@ public class CollectionQueryServiceImpl implements CollectionQueryService {
             CollectionItem.ItemType type,
             String language
     ) {
-        if (!storyRepository.existsById(storyId)) {
-            throw new StoryException(StoryErrorCode.STORY_NOT_FOUND);
-        }
+        Story story = storyRepository.findById(storyId)
+                .orElseThrow(() -> new StoryException(StoryErrorCode.STORY_NOT_FOUND));
 
-        List<CollectionItem> collectionItems = findCollectionItems(storyId, spotId, type);
+        List<Long> storyIds = findTopicStoryIds(story);
+        List<CollectionItem> collectionItems = findCollectionItems(storyIds, spotId, type);
 
         Map<Long, LocalDateTime> acquiredAtByItemId = findAcquiredAtByItemId(user.getId(), collectionItems);
         return CollectionConverter.toCollectionItemListResponse(collectionItems, acquiredAtByItemId, language);
@@ -183,21 +183,32 @@ public class CollectionQueryServiceImpl implements CollectionQueryService {
         return storyRepository.findAllBySpotIdAndStoryTypeOrderByIdAsc(spotId, storyType);
     }
 
+    private List<Long> findTopicStoryIds(Story story) {
+        if (story.getTopicKo() == null || story.getTopicKo().isBlank()) {
+            return List.of(story.getId());
+        }
+
+        return storyRepository.findAllByStoryTypeAndTopicKoOrderByIdAsc(story.getStoryType(), story.getTopicKo())
+                .stream()
+                .map(Story::getId)
+                .toList();
+    }
+
     private List<CollectionItem> findCollectionItems(
-            Long storyId,
+            List<Long> storyIds,
             Long spotId,
             CollectionItem.ItemType type
     ) {
         if (spotId == null && type == null) {
-            return collectionItemRepository.findAllByStoryIdOrderByIdAsc(storyId);
+            return collectionItemRepository.findAllByStoryIdInOrderByIdAsc(storyIds);
         }
         if (spotId == null) {
-            return collectionItemRepository.findAllByStoryIdAndTypeOrderByIdAsc(storyId, type);
+            return collectionItemRepository.findAllByStoryIdInAndTypeOrderByIdAsc(storyIds, type);
         }
         if (type == null) {
-            return collectionItemRepository.findAllByStoryIdAndSpotIdOrderByIdAsc(storyId, spotId);
+            return collectionItemRepository.findAllByStoryIdInAndSpotIdOrderByIdAsc(storyIds, spotId);
         }
-        return collectionItemRepository.findAllByStoryIdAndSpotIdAndTypeOrderByIdAsc(storyId, spotId, type);
+        return collectionItemRepository.findAllByStoryIdInAndSpotIdAndTypeOrderByIdAsc(storyIds, spotId, type);
     }
 
     private Map<Long, LocalDateTime> findAcquiredAtByItemId(Long userId, List<CollectionItem> collectionItems) {

@@ -20,8 +20,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
@@ -177,6 +179,51 @@ class CollectionQueryServiceImplTest {
         assertThat(ungroupedTopic.title()).isEqualTo("스토리3");
         assertThat(ungroupedTopic.totalCollectionCount()).isEqualTo(1);
         assertThat(ungroupedTopic.acquiredCollectionCount()).isEqualTo(0);
+    }
+
+    @Test
+    void getCollectionItems_withTopicStory_returnsAllItemsInSameTopic() {
+        Story story1 = story(1L, "사비 천도와 왕도의 시작");
+        Story story2 = story(2L, "사비 천도와 왕도의 시작");
+        when(storyRepository.findById(1L)).thenReturn(Optional.of(story1));
+        when(storyRepository.findAllByStoryTypeAndTopicKoOrderByIdAsc(
+                Story.StoryType.NORMAL, "사비 천도와 왕도의 시작"
+        )).thenReturn(List.of(story1, story2));
+
+        CollectionItem item1 = collectionItem(11L, story1, "card1.png");
+        CollectionItem item2 = collectionItem(21L, story2, "card2.png");
+        when(collectionItemRepository.findAllByStoryIdInOrderByIdAsc(List.of(1L, 2L)))
+                .thenReturn(List.of(item1, item2));
+        when(userCollectionRepository.findAllByUserIdAndCollectionItemIdIn(1L, List.of(11L, 21L)))
+                .thenReturn(List.of(acquired(item2)));
+
+        CollectionResponseDTO.CollectionItemListResponse response =
+                collectionQueryService.getCollectionItems(user, 1L, null, null, "ko");
+
+        assertThat(response.items()).hasSize(2);
+        assertThat(response.items()).extracting(CollectionResponseDTO.CollectionItemResponse::collectionItemId)
+                .containsExactly(11L, 21L);
+        assertThat(response.items()).extracting(CollectionResponseDTO.CollectionItemResponse::isAcquired)
+                .containsExactly(false, true);
+    }
+
+    @Test
+    void getCollectionItems_withoutTopic_returnsOnlyRequestedStoryItems() {
+        Story story = story(1L, null);
+        when(storyRepository.findById(1L)).thenReturn(Optional.of(story));
+
+        CollectionItem item = collectionItem(11L, story, "card1.png");
+        when(collectionItemRepository.findAllByStoryIdInOrderByIdAsc(List.of(1L)))
+                .thenReturn(List.of(item));
+        when(userCollectionRepository.findAllByUserIdAndCollectionItemIdIn(1L, List.of(11L)))
+                .thenReturn(List.of());
+
+        CollectionResponseDTO.CollectionItemListResponse response =
+                collectionQueryService.getCollectionItems(user, 1L, null, null, "ko");
+
+        assertThat(response.items()).hasSize(1);
+        assertThat(response.items().get(0).collectionItemId()).isEqualTo(11L);
+        verify(storyRepository, never()).findAllByStoryTypeAndTopicKoOrderByIdAsc(any(), any());
     }
 
     private Story story(Long id) {

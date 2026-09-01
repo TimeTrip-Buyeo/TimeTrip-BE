@@ -8,6 +8,7 @@ import com.example.timetrip.global.jwt.JwtProvider;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -28,6 +29,15 @@ public class SecurityConfig {
 
     private final JwtProvider jwtProvider;
     private final BlacklistTokenRepository blacklistTokenRepository;
+
+    @Value("${app.swagger.basic-auth.enabled:false}")
+    private boolean swaggerBasicAuthEnabled;
+
+    @Value("${app.swagger.basic-auth.username:}")
+    private String swaggerBasicAuthUsername;
+
+    @Value("${app.swagger.basic-auth.password:}")
+    private String swaggerBasicAuthPassword;
 
     private static final String[] WHITELIST = {
             "/swagger-ui/**",
@@ -63,6 +73,12 @@ public class SecurityConfig {
                 .exceptionHandling(exception -> exception
                         .authenticationEntryPoint(unauthorizedEntryPoint())
                 )
+                .addFilterBefore(new SwaggerBasicAuthenticationFilter(
+                                swaggerBasicAuthEnabled,
+                                swaggerBasicAuthUsername,
+                                swaggerBasicAuthPassword
+                        ),
+                        UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(new JwtAuthenticationFilter(jwtProvider, blacklistTokenRepository),
                         UsernamePasswordAuthenticationFilter.class);
 
