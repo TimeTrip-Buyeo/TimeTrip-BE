@@ -47,7 +47,8 @@ public class TimeslipQueryServiceImpl implements TimeslipQueryService {
     private static final Set<String> DB_FALLBACK_NORMAL_AUDIO_SPOT_NAMES = Set.of(
             "무량사(부여)",
             "국립부여박물관",
-            "서동요테마파크"
+            "서동요테마파크",
+            "백제문화단지"
     );
 
     private final SpotRepository spotRepository;
