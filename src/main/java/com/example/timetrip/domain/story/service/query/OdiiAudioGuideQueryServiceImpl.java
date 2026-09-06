@@ -5,6 +5,7 @@ import com.example.timetrip.global.openapi.OpenApiWebClient;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -16,15 +17,17 @@ import java.util.List;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class OdiiAudioGuideQueryServiceImpl implements OdiiAudioGuideQueryService {
-
-    private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(10);
 
     private final OpenApiWebClient openApiWebClient;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Value("${openapi.tour.serviceKey}")
     private String serviceKey;
+
+    @Value("${openapi.odii.request-timeout-seconds:30}")
+    private long requestTimeoutSeconds;
 
     @Override
     public List<OdiiAudioGuideCandidate> findNearbyStories(
@@ -53,9 +56,13 @@ public class OdiiAudioGuideQueryServiceImpl implements OdiiAudioGuideQueryServic
                         .build())
                 .retrieve()
                 .bodyToMono(String.class)
-                .block(REQUEST_TIMEOUT);
+                .block(resolveRequestTimeout());
 
         if (body == null || body.isBlank()) {
+            log.warn(
+                    "Odii returned empty response. langCode={}, latitude={}, longitude={}, radiusMeters={}, numOfRows={}",
+                    langCode, latitude, longitude, radiusMeters, numOfRows
+            );
             return List.of();
         }
 
@@ -66,6 +73,10 @@ public class OdiiAudioGuideQueryServiceImpl implements OdiiAudioGuideQueryServic
             addIfValid(candidates, item);
         }
         return candidates;
+    }
+
+    private Duration resolveRequestTimeout() {
+        return Duration.ofSeconds(Math.max(1, requestTimeoutSeconds));
     }
 
     private String toOdiiLanguageCode(String language) {
