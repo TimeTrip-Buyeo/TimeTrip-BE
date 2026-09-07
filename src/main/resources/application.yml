@@ -44,6 +44,7 @@ openapi:
     serviceKey: ${TOUR_API_SERVICE_KEY:dummy}    # 공공데이터포털 관광정보 서비스 디코딩(Decoding) 키 — 코드에서 직접 URL 인코딩함
   odii:
     request-timeout-seconds: ${ODII_REQUEST_TIMEOUT_SECONDS:30}
+    keyword-search-path: ${ODII_KEYWORD_SEARCH_PATH:/storySearchList}
 
 jwt:
   secret: ${JWT_SECRET}    # HS256 서명 키. 최소 32바이트 이상 (openssl rand -base64 32로 생성)

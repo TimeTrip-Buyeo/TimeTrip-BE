@@ -29,6 +29,9 @@ public class OdiiAudioGuideQueryServiceImpl implements OdiiAudioGuideQueryServic
     @Value("${openapi.odii.request-timeout-seconds:30}")
     private long requestTimeoutSeconds;
 
+    @Value("${openapi.odii.keyword-search-path:/storySearchList}")
+    private String keywordSearchPath;
+
     @Override
     public List<OdiiAudioGuideCandidate> findNearbyStories(
             double latitude,
@@ -87,7 +90,7 @@ public class OdiiAudioGuideQueryServiceImpl implements OdiiAudioGuideQueryServic
 
         String body = openApiWebClient.getOdiiWebClient().get()
                 .uri(uriBuilder -> uriBuilder
-                        .path("/themeSearchList")
+                        .path(keywordSearchPath)
                         .queryParam("serviceKey", encodedServiceKey)
                         .queryParam("MobileOS", "AND")
                         .queryParam("MobileApp", "TimeTrip")
