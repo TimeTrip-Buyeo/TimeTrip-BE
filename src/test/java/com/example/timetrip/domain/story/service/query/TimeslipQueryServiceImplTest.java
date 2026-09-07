@@ -204,7 +204,9 @@ class TimeslipQueryServiceImplTest {
                         "Open API 스크립트",
                         "https://example.com/odii.mp3",
                         120,
-                        30.0
+                        30.0,
+                        36.2819,
+                        126.9125
                 );
         when(spotRepository.findById(10L)).thenReturn(Optional.of(spot));
         when(odiiAudioGuideQueryService.findNearbyStories(36.2819, 126.9125, 500, 10, "ko"))
@@ -223,6 +225,55 @@ class TimeslipQueryServiceImplTest {
         assertThat(response.script()).isEqualTo("Open API 스크립트");
         assertThat(response.availableLanguages()).containsExactly("ko");
         verify(storyRepository, never()).findAllBySpotIdAndStoryTypeOrderByIdAsc(10L, Story.StoryType.NORMAL);
+    }
+
+    @Test
+    void getNormalAudioGuideBySpotId_success_usesKeywordLookupWhenLocationLookupHasNoGuide() {
+        OdiiAudioGuideQueryService.OdiiAudioGuideCandidate keywordGuide =
+                new OdiiAudioGuideQueryService.OdiiAudioGuideCandidate(
+                        "9002",
+                        "부여나성 기본 가이드",
+                        "키워드 검색 스크립트",
+                        "https://example.com/naseong.mp3",
+                        100,
+                        null,
+                        36.2583,
+                        126.9410
+                );
+        when(spotRepository.findById(10L)).thenReturn(Optional.of(spot));
+        when(odiiAudioGuideQueryService.findNearbyStories(36.2819, 126.9125, 500, 10, "ko"))
+                .thenReturn(List.of());
+        when(odiiAudioGuideQueryService.findKeywordStories("부소산성", 20, "ko"))
+                .thenReturn(List.of(keywordGuide));
+
+        TimeslipResponseDTO.AudioGuideResponse response =
+                timeslipQueryService.getNormalAudioGuideBySpotId(10L, "ko");
+
+        assertThat(response.externalAudioGuideId()).isEqualTo("9002");
+        assertThat(response.source()).isEqualTo("odii");
+        assertThat(response.title()).isEqualTo("부여나성 기본 가이드");
+        assertThat(response.filePath()).isEqualTo("https://example.com/naseong.mp3");
+        verify(storyRepository, never()).findAllBySpotIdAndStoryTypeOrderByIdAsc(10L, Story.StoryType.NORMAL);
+    }
+
+    @Test
+    void getNormalAudioGuideBySpotId_success_skipsKeywordLookupWhenLocationLookupTimesOut() {
+        Story normal = story(200L, Story.StoryType.NORMAL, null, null);
+        AudioFile audioFile = audioFile(300L, normal, "ko");
+        when(spotRepository.findById(10L)).thenReturn(Optional.of(spot));
+        when(odiiAudioGuideQueryService.findNearbyStories(36.2819, 126.9125, 500, 10, "ko"))
+                .thenThrow(new IllegalStateException("timeout"));
+        when(storyRepository.findAllBySpotIdAndStoryTypeOrderByIdAsc(10L, Story.StoryType.NORMAL))
+                .thenReturn(List.of(normal));
+        when(audioFileRepository.findFirstByStoryIdAndLanguageIgnoreCase(200L, "ko"))
+                .thenReturn(Optional.of(audioFile));
+        when(audioFileRepository.findAllByStoryIdOrderByLanguageAsc(200L)).thenReturn(List.of(audioFile));
+
+        TimeslipResponseDTO.AudioGuideResponse response =
+                timeslipQueryService.getNormalAudioGuideBySpotId(10L, "ko");
+
+        assertThat(response.source()).isEqualTo("db");
+        verify(odiiAudioGuideQueryService, never()).findKeywordStories("부소산성", 20, "ko");
     }
 
     @Test

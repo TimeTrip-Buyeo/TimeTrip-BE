@@ -44,6 +44,8 @@ public class TimeslipQueryServiceImpl implements TimeslipQueryService {
 
     private static final int NORMAL_AUDIO_GUIDE_SEARCH_RADIUS_METERS = 500;
     private static final int NORMAL_AUDIO_GUIDE_SEARCH_SIZE = 10;
+    private static final int NORMAL_AUDIO_GUIDE_KEYWORD_SEARCH_SIZE = 20;
+    private static final double EARTH_RADIUS_METERS = 6_371_000;
     private static final Set<String> DB_FALLBACK_NORMAL_AUDIO_SPOT_NAMES = Set.of(
             "무량사(부여)",
             "국립부여박물관",
@@ -203,6 +205,14 @@ public class TimeslipQueryServiceImpl implements TimeslipQueryService {
     }
 
     private Optional<OpenApiAudioGuide> findOpenApiNormalAudioGuide(Spot spot, String language) {
+        OpenApiLookupResult locationResult = findOpenApiNormalAudioGuideByLocation(spot, language);
+        if (locationResult.guide().isPresent() || locationResult.failed()) {
+            return locationResult.guide();
+        }
+        return findOpenApiNormalAudioGuideByKeyword(spot, language);
+    }
+
+    private OpenApiLookupResult findOpenApiNormalAudioGuideByLocation(Spot spot, String language) {
         try {
             List<OdiiAudioGuideQueryService.OdiiAudioGuideCandidate> candidates =
                     odiiAudioGuideQueryService.findNearbyStories(
@@ -213,21 +223,72 @@ public class TimeslipQueryServiceImpl implements TimeslipQueryService {
                             language
                     );
 
-            if (candidates == null || candidates.isEmpty()) {
-                return Optional.empty();
-            }
-
-            return candidates.stream()
-                    .filter(candidate -> hasText(candidate.audioUrl()))
-                    .min(Comparator.comparing(
-                            OdiiAudioGuideQueryService.OdiiAudioGuideCandidate::distanceMeters,
-                            Comparator.nullsLast(Double::compareTo)
-                    ))
-                    .map(candidate -> new OpenApiAudioGuide(candidate, language));
+            return new OpenApiLookupResult(selectNearestPlayableCandidate(spot, candidates, language), false);
         } catch (RuntimeException exception) {
-            log.warn("Odii normal audio guide lookup failed. spotId={}, language={}", spot.getId(), language, exception);
+            log.warn("Odii location audio guide lookup failed. spotId={}, language={}", spot.getId(), language, exception);
+            return new OpenApiLookupResult(Optional.empty(), true);
+        }
+    }
+
+    private Optional<OpenApiAudioGuide> findOpenApiNormalAudioGuideByKeyword(Spot spot, String language) {
+        try {
+            List<OdiiAudioGuideQueryService.OdiiAudioGuideCandidate> candidates =
+                    odiiAudioGuideQueryService.findKeywordStories(
+                            spot.getNameKo(),
+                            NORMAL_AUDIO_GUIDE_KEYWORD_SEARCH_SIZE,
+                            language
+                    );
+
+            return selectNearestPlayableCandidate(spot, candidates, language);
+        } catch (RuntimeException exception) {
+            log.warn("Odii keyword audio guide lookup failed. spotId={}, language={}", spot.getId(), language, exception);
             return Optional.empty();
         }
+    }
+
+    private Optional<OpenApiAudioGuide> selectNearestPlayableCandidate(
+            Spot spot,
+            List<OdiiAudioGuideQueryService.OdiiAudioGuideCandidate> candidates,
+            String language
+    ) {
+        if (candidates == null || candidates.isEmpty()) {
+            return Optional.empty();
+        }
+
+        return candidates.stream()
+                .filter(candidate -> hasText(candidate.audioUrl()))
+                .min(Comparator.comparing(
+                        candidate -> resolveDistanceMeters(spot, candidate),
+                        Comparator.nullsLast(Double::compareTo)
+                ))
+                .map(candidate -> new OpenApiAudioGuide(candidate, language));
+    }
+
+    private Double resolveDistanceMeters(Spot spot, OdiiAudioGuideQueryService.OdiiAudioGuideCandidate candidate) {
+        if (candidate.distanceMeters() != null) {
+            return candidate.distanceMeters();
+        }
+        if (candidate.latitude() == null || candidate.longitude() == null) {
+            return null;
+        }
+        return calculateDistanceMeters(
+                spot.getLatitude(),
+                spot.getLongitude(),
+                candidate.latitude(),
+                candidate.longitude()
+        );
+    }
+
+    private double calculateDistanceMeters(double fromLatitude, double fromLongitude, double toLatitude, double toLongitude) {
+        double fromLatRad = Math.toRadians(fromLatitude);
+        double toLatRad = Math.toRadians(toLatitude);
+        double deltaLatRad = Math.toRadians(toLatitude - fromLatitude);
+        double deltaLonRad = Math.toRadians(toLongitude - fromLongitude);
+
+        double haversine = Math.sin(deltaLatRad / 2) * Math.sin(deltaLatRad / 2)
+                + Math.cos(fromLatRad) * Math.cos(toLatRad)
+                * Math.sin(deltaLonRad / 2) * Math.sin(deltaLonRad / 2);
+        return EARTH_RADIUS_METERS * 2 * Math.atan2(Math.sqrt(haversine), Math.sqrt(1 - haversine));
     }
 
     private TimeslipResponseDTO.AudioGuideResponse toOpenApiAudioGuideResponse(
@@ -290,6 +351,12 @@ public class TimeslipQueryServiceImpl implements TimeslipQueryService {
     private record OpenApiAudioGuide(
             OdiiAudioGuideQueryService.OdiiAudioGuideCandidate candidate,
             String language
+    ) {
+    }
+
+    private record OpenApiLookupResult(
+            Optional<OpenApiAudioGuide> guide,
+            boolean failed
     ) {
     }
 }

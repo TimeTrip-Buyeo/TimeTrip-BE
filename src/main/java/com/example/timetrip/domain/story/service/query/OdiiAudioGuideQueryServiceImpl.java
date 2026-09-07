@@ -75,6 +75,49 @@ public class OdiiAudioGuideQueryServiceImpl implements OdiiAudioGuideQueryServic
         return candidates;
     }
 
+    @Override
+    public List<OdiiAudioGuideCandidate> findKeywordStories(String keyword, int numOfRows, String language) {
+        if (keyword == null || keyword.isBlank()) {
+            return List.of();
+        }
+
+        String encodedServiceKey = URLEncoder.encode(serviceKey, StandardCharsets.UTF_8);
+        String encodedKeyword = URLEncoder.encode(keyword, StandardCharsets.UTF_8);
+        String langCode = toOdiiLanguageCode(language);
+
+        String body = openApiWebClient.getOdiiWebClient().get()
+                .uri(uriBuilder -> uriBuilder
+                        .path("/themeSearchList")
+                        .queryParam("serviceKey", encodedServiceKey)
+                        .queryParam("MobileOS", "AND")
+                        .queryParam("MobileApp", "TimeTrip")
+                        .queryParam("_type", "json")
+                        .queryParam("langCode", langCode)
+                        .queryParam("keyword", encodedKeyword)
+                        .queryParam("numOfRows", numOfRows)
+                        .queryParam("pageNo", 1)
+                        .build())
+                .retrieve()
+                .bodyToMono(String.class)
+                .block(resolveRequestTimeout());
+
+        if (body == null || body.isBlank()) {
+            log.warn(
+                    "Odii returned empty keyword response. langCode={}, keyword={}, numOfRows={}",
+                    langCode, keyword, numOfRows
+            );
+            return List.of();
+        }
+
+        JsonNode root = OpenApiJsonSupport.parseJson(objectMapper, body, "관광공사 Odii Open API 키워드 응답 파싱에 실패했습니다.");
+
+        List<OdiiAudioGuideCandidate> candidates = new ArrayList<>();
+        for (JsonNode item : OpenApiJsonSupport.extractItems(root)) {
+            addIfValid(candidates, item);
+        }
+        return candidates;
+    }
+
     private Duration resolveRequestTimeout() {
         return Duration.ofSeconds(Math.max(1, requestTimeoutSeconds));
     }
@@ -106,7 +149,9 @@ public class OdiiAudioGuideQueryServiceImpl implements OdiiAudioGuideQueryServic
                 script,
                 audioUrl,
                 firstInteger(item, "playTime", "duration", "durationSec", "audioTime"),
-                firstDouble(item, "dist", "distance", "distanceMeters")
+                firstDouble(item, "dist", "distance", "distanceMeters"),
+                firstDouble(item, "mapY", "mapy", "latitude", "lat"),
+                firstDouble(item, "mapX", "mapx", "longitude", "lon", "lng")
         ));
     }
 
