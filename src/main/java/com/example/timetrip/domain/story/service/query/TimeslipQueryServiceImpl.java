@@ -50,7 +50,8 @@ public class TimeslipQueryServiceImpl implements TimeslipQueryService {
             "무량사(부여)",
             "국립부여박물관",
             "서동요테마파크",
-            "백제문화단지"
+            "백제문화단지",
+            "천정대"
     );
 
     private final SpotRepository spotRepository;
