@@ -21,13 +21,21 @@ public interface OdiiAudioGuideQueryService {
             String language
     );
 
+    List<OdiiAudioGuideCandidate> findKeywordStories(
+            String keyword,
+            int numOfRows,
+            String language
+    );
+
     record OdiiAudioGuideCandidate(
             String externalStoryId,
             String title,
             String script,
             String audioUrl,
             Integer durationSec,
-            Double distanceMeters
+            Double distanceMeters,
+            Double latitude,
+            Double longitude
     ) {
     }
 }

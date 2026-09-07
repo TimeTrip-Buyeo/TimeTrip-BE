@@ -5,6 +5,7 @@ import com.example.timetrip.global.openapi.OpenApiWebClient;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -16,15 +17,20 @@ import java.util.List;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class OdiiAudioGuideQueryServiceImpl implements OdiiAudioGuideQueryService {
-
-    private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(10);
 
     private final OpenApiWebClient openApiWebClient;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Value("${openapi.tour.serviceKey}")
     private String serviceKey;
+
+    @Value("${openapi.odii.request-timeout-seconds:30}")
+    private long requestTimeoutSeconds;
+
+    @Value("${openapi.odii.keyword-search-path:/storySearchList}")
+    private String keywordSearchPath;
 
     @Override
     public List<OdiiAudioGuideCandidate> findNearbyStories(
@@ -53,9 +59,13 @@ public class OdiiAudioGuideQueryServiceImpl implements OdiiAudioGuideQueryServic
                         .build())
                 .retrieve()
                 .bodyToMono(String.class)
-                .block(REQUEST_TIMEOUT);
+                .block(resolveRequestTimeout());
 
         if (body == null || body.isBlank()) {
+            log.warn(
+                    "Odii returned empty response. langCode={}, latitude={}, longitude={}, radiusMeters={}, numOfRows={}",
+                    langCode, latitude, longitude, radiusMeters, numOfRows
+            );
             return List.of();
         }
 
@@ -66,6 +76,53 @@ public class OdiiAudioGuideQueryServiceImpl implements OdiiAudioGuideQueryServic
             addIfValid(candidates, item);
         }
         return candidates;
+    }
+
+    @Override
+    public List<OdiiAudioGuideCandidate> findKeywordStories(String keyword, int numOfRows, String language) {
+        if (keyword == null || keyword.isBlank()) {
+            return List.of();
+        }
+
+        String encodedServiceKey = URLEncoder.encode(serviceKey, StandardCharsets.UTF_8);
+        String encodedKeyword = URLEncoder.encode(keyword, StandardCharsets.UTF_8);
+        String langCode = toOdiiLanguageCode(language);
+
+        String body = openApiWebClient.getOdiiWebClient().get()
+                .uri(uriBuilder -> uriBuilder
+                        .path(keywordSearchPath)
+                        .queryParam("serviceKey", encodedServiceKey)
+                        .queryParam("MobileOS", "AND")
+                        .queryParam("MobileApp", "TimeTrip")
+                        .queryParam("_type", "json")
+                        .queryParam("langCode", langCode)
+                        .queryParam("keyword", encodedKeyword)
+                        .queryParam("numOfRows", numOfRows)
+                        .queryParam("pageNo", 1)
+                        .build())
+                .retrieve()
+                .bodyToMono(String.class)
+                .block(resolveRequestTimeout());
+
+        if (body == null || body.isBlank()) {
+            log.warn(
+                    "Odii returned empty keyword response. langCode={}, keyword={}, numOfRows={}",
+                    langCode, keyword, numOfRows
+            );
+            return List.of();
+        }
+
+        JsonNode root = OpenApiJsonSupport.parseJson(objectMapper, body, "관광공사 Odii Open API 키워드 응답 파싱에 실패했습니다.");
+
+        List<OdiiAudioGuideCandidate> candidates = new ArrayList<>();
+        for (JsonNode item : OpenApiJsonSupport.extractItems(root)) {
+            addIfValid(candidates, item);
+        }
+        return candidates;
+    }
+
+    private Duration resolveRequestTimeout() {
+        return Duration.ofSeconds(Math.max(1, requestTimeoutSeconds));
     }
 
     private String toOdiiLanguageCode(String language) {
@@ -95,7 +152,9 @@ public class OdiiAudioGuideQueryServiceImpl implements OdiiAudioGuideQueryServic
                 script,
                 audioUrl,
                 firstInteger(item, "playTime", "duration", "durationSec", "audioTime"),
-                firstDouble(item, "dist", "distance", "distanceMeters")
+                firstDouble(item, "dist", "distance", "distanceMeters"),
+                firstDouble(item, "mapY", "mapy", "latitude", "lat"),
+                firstDouble(item, "mapX", "mapx", "longitude", "lon", "lng")
         ));
     }
 

@@ -37,8 +37,14 @@ oauth2:
     admin-key: ${KAKAO_ADMIN_KEY:}    # 회원탈퇴 시 서버 주도로 연결 끊기(unlink)를 호출하기 위한 Admin 키 (카카오 디벨로퍼스 콘솔 > 앱 설정 > 앱 키). 미설정 시 unlink를 건너뜀
 
 openapi:
+  client:
+    response-timeout-seconds: ${OPENAPI_CLIENT_RESPONSE_TIMEOUT_SECONDS:30}
+    ssl-handshake-timeout-seconds: ${OPENAPI_CLIENT_SSL_HANDSHAKE_TIMEOUT_SECONDS:30}
   tour:
     serviceKey: ${TOUR_API_SERVICE_KEY:dummy}    # 공공데이터포털 관광정보 서비스 디코딩(Decoding) 키 — 코드에서 직접 URL 인코딩함
+  odii:
+    request-timeout-seconds: ${ODII_REQUEST_TIMEOUT_SECONDS:30}
+    keyword-search-path: ${ODII_KEYWORD_SEARCH_PATH:/storySearchList}
 
 jwt:
   secret: ${JWT_SECRET}    # HS256 서명 키. 최소 32바이트 이상 (openssl rand -base64 32로 생성)
