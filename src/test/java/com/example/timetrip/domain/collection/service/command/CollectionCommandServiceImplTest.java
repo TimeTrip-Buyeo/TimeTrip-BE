@@ -39,7 +39,7 @@ class CollectionCommandServiceImplTest {
     void acquireItem_throwsWhenItemNotFound() {
         when(collectionItemRepository.findById(10L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> collectionCommandService.acquireItem(user, 10L))
+        assertThatThrownBy(() -> collectionCommandService.acquireItem(user, 10L, "ko"))
                 .isInstanceOf(CollectionException.class)
                 .hasFieldOrPropertyWithValue("baseErrorCode", CollectionErrorCode.COLLECTION_ITEM_NOT_FOUND);
 
@@ -56,7 +56,7 @@ class CollectionCommandServiceImplTest {
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
         CollectionResponseDTO.CollectionItemAcquireResponse response =
-                collectionCommandService.acquireItem(user, 10L);
+                collectionCommandService.acquireItem(user, 10L, "ko");
 
         assertThat(response).isNotNull();
         verify(userCollectionRepository, times(1)).save(any(UserCollection.class));
@@ -70,7 +70,7 @@ class CollectionCommandServiceImplTest {
         when(userCollectionRepository.findFirstByUserIdAndCollectionItemId(1L, 10L))
                 .thenReturn(Optional.of(com.example.timetrip.domain.collection.entity.UserCollection.builder().id(99L).build()));
 
-        assertThatThrownBy(() -> collectionCommandService.acquireItem(user, 10L))
+        assertThatThrownBy(() -> collectionCommandService.acquireItem(user, 10L, "ko"))
                 .isInstanceOf(CollectionException.class)
                 .hasFieldOrPropertyWithValue("baseErrorCode", CollectionErrorCode.COLLECTION_ITEM_ALREADY_ACQUIRED);
 
@@ -92,7 +92,7 @@ class CollectionCommandServiceImplTest {
                     .build();
         });
 
-        CollectionResponseDTO.CollectionItemAcquireResponse response = collectionCommandService.acquireItem(user, 10L);
+        CollectionResponseDTO.CollectionItemAcquireResponse response = collectionCommandService.acquireItem(user, 10L, "ko");
 
         assertThat(response.userCollectionId()).isEqualTo(500L);
         assertThat(response.collectionItemId()).isEqualTo(10L);
@@ -107,7 +107,7 @@ class CollectionCommandServiceImplTest {
         when(userCollectionRepository.findFirstByUserIdAndCollectionItemId(1L, 10L)).thenReturn(Optional.empty());
         when(userCollectionRepository.save(any())).thenThrow(new DataIntegrityViolationException("uk_user_collection_user_item"));
 
-        assertThatThrownBy(() -> collectionCommandService.acquireItem(user, 10L))
+        assertThatThrownBy(() -> collectionCommandService.acquireItem(user, 10L, "ko"))
                 .isInstanceOf(CollectionException.class)
                 .hasFieldOrPropertyWithValue("baseErrorCode", CollectionErrorCode.COLLECTION_ITEM_ALREADY_ACQUIRED);
     }

@@ -154,18 +154,15 @@ public class CollectionConverter {
             String language
     ) {
         CollectionItem item = userCollection.getCollectionItem();
-        String name = CollectionResponseDTO.resolveName(item, language);
 
         return new CollectionResponseDTO.CollectionItemAcquireResponse(
                 userCollection.getId(),
                 item.getId(),
-                name,
+                CollectionResponseDTO.resolveName(item, language),
                 item.getType().name().toLowerCase(),
                 item.getIsCharacter(),
                 encodeHttpUrl(item.getCardImageUrl()),
-                userCollection.getAcquiredAt(),
-                "도감 획득!",
-                name + " 획득 완료! 도감에서 확인해보세요."
+                userCollection.getAcquiredAt()
         );
     }
 

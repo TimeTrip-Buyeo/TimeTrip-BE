@@ -25,7 +25,7 @@ public class CollectionCommandServiceImpl implements CollectionCommandService {
     private final UserCollectionRepository userCollectionRepository;
 
     @Override
-    public CollectionResponseDTO.CollectionItemAcquireResponse acquireItem(User user, Long collectionItemId) {
+    public CollectionResponseDTO.CollectionItemAcquireResponse acquireItem(User user, Long collectionItemId, String language) {
         CollectionItem item = collectionItemRepository.findById(collectionItemId)
                 .orElseThrow(() -> new CollectionException(CollectionErrorCode.COLLECTION_ITEM_NOT_FOUND));
 
@@ -44,6 +44,6 @@ public class CollectionCommandServiceImpl implements CollectionCommandService {
             throw new CollectionException(CollectionErrorCode.COLLECTION_ITEM_ALREADY_ACQUIRED);
         }
 
-        return CollectionConverter.toCollectionItemAcquireResponse(userCollection, user.getLanguage());
+        return CollectionConverter.toCollectionItemAcquireResponse(userCollection, language);
     }
 }

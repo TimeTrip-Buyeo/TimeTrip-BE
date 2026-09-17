@@ -5,5 +5,5 @@ import com.example.timetrip.domain.user.entity.User;
 
 public interface CollectionCommandService {
 
-    CollectionResponseDTO.CollectionItemAcquireResponse acquireItem(User user, Long collectionItemId);
+    CollectionResponseDTO.CollectionItemAcquireResponse acquireItem(User user, Long collectionItemId, String language);
 }
