@@ -74,11 +74,12 @@ public class CollectionController {
     )
     public ApiResponse<CollectionResponseDTO.CollectionItemAcquireResponse> acquireCollectionItem(
             @CurrentUser User user,
-            @PathVariable Long collectionItemId
+            @PathVariable Long collectionItemId,
+            @RequestParam String language
     ) {
         return ApiResponse.of(
                 SuccessCode.COLLECTION_ITEM_ACQUIRED,
-                collectionCommandService.acquireItem(user, collectionItemId)
+                collectionCommandService.acquireItem(user, collectionItemId, requireLanguage(language))
         );
     }
 
@@ -146,6 +147,13 @@ public class CollectionController {
         } catch (IllegalArgumentException e) {
             throw new CollectionException(CollectionErrorCode.INVALID_STORY_TYPE);
         }
+    }
+
+    private String requireLanguage(String language) {
+        if (language == null || language.isBlank() || !CollectionResponseDTO.isSupportedLanguage(language)) {
+            throw new CollectionException(CollectionErrorCode.INVALID_COLLECTION_LANGUAGE);
+        }
+        return CollectionResponseDTO.normalizeLanguage(language);
     }
 
     private String resolveLanguage(User user, String language) {

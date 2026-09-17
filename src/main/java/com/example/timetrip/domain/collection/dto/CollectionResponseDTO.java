@@ -107,9 +107,7 @@ public class CollectionResponseDTO {
             String type,
             Boolean isCharacter,
             String cardImageUrl,
-            LocalDateTime acquiredAt,
-            String popupTitle,
-            String popupMessage
+            LocalDateTime acquiredAt
     ) {
     }
 
