@@ -75,7 +75,7 @@ public class CollectionController {
     public ApiResponse<CollectionResponseDTO.CollectionItemAcquireResponse> acquireCollectionItem(
             @CurrentUser User user,
             @PathVariable Long collectionItemId,
-            @RequestParam String language
+            @RequestParam(required = false) String language
     ) {
         return ApiResponse.of(
                 SuccessCode.COLLECTION_ITEM_ACQUIRED,
@@ -150,16 +150,20 @@ public class CollectionController {
     }
 
     private String requireLanguage(String language) {
-        if (language == null || language.isBlank() || !CollectionResponseDTO.isSupportedLanguage(language)) {
+        if (language == null || language.isBlank()) {
             throw new CollectionException(CollectionErrorCode.INVALID_COLLECTION_LANGUAGE);
         }
-        return CollectionResponseDTO.normalizeLanguage(language);
+        return validateSupportedLanguage(language);
     }
 
     private String resolveLanguage(User user, String language) {
         if (language == null || language.isBlank()) {
             return CollectionResponseDTO.normalizeLanguage(user.getLanguage());
         }
+        return validateSupportedLanguage(language);
+    }
+
+    private String validateSupportedLanguage(String language) {
         if (!CollectionResponseDTO.isSupportedLanguage(language)) {
             throw new CollectionException(CollectionErrorCode.INVALID_COLLECTION_LANGUAGE);
         }
