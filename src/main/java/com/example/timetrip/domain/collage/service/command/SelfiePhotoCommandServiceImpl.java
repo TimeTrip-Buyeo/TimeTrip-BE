@@ -92,7 +92,11 @@ public class SelfiePhotoCommandServiceImpl implements SelfiePhotoCommandService 
                     fileStorageService.createSelfiePhotoUrl(selfiePhoto.getPhotoUrl(), selfiePhoto.getId())
             );
         } catch (RuntimeException e) {
-            fileStorageService.deleteSelfiePhoto(photoUrl);
+            try {
+                fileStorageService.deleteSelfiePhoto(photoUrl);
+            } catch (RuntimeException cleanupError) {
+                e.addSuppressed(cleanupError);
+            }
             throw e;
         }
     }
