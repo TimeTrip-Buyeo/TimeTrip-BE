@@ -16,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -56,6 +57,17 @@ public class SelfiePhotoController {
                 photo
         );
         return ApiResponse.of(SuccessCode.SELFIE_PHOTO_SAVED, selfiePhotoCommandService.save(user, request));
+    }
+
+    @DeleteMapping("/{selfiePhotoId}")
+    @Operation(
+            summary = "셀카 사진 삭제",
+            description = "본인의 셀카 사진을 앨범과 부여세컷 선택 목록에서 삭제합니다.",
+            security = @SecurityRequirement(name = "bearerAuth")
+    )
+    public ApiResponse<Void> delete(@CurrentUser User user, @PathVariable Long selfiePhotoId) {
+        selfiePhotoCommandService.delete(user, selfiePhotoId);
+        return ApiResponse.of(SuccessCode.SELFIE_PHOTO_DELETED, null);
     }
 
     @GetMapping("/{selfiePhotoId}/file")

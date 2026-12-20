@@ -1,9 +1,13 @@
 package com.example.timetrip.domain.collage.service.command;
 
+import com.example.timetrip.domain.album.service.query.AlbumQueryServiceImpl;
 import com.example.timetrip.domain.collage.dto.SelfiePhotoRequestDTO;
 import com.example.timetrip.domain.collage.dto.SelfiePhotoResponseDTO;
 import com.example.timetrip.domain.collage.entity.SelfiePhoto;
+import com.example.timetrip.domain.collage.exception.SelfieException;
+import com.example.timetrip.domain.collage.repository.CollagePhotoRepository;
 import com.example.timetrip.domain.collage.repository.SelfiePhotoRepository;
+import com.example.timetrip.domain.collage.service.query.CollageQueryServiceImpl;
 import com.example.timetrip.domain.collection.entity.CollectionItem;
 import com.example.timetrip.domain.collection.entity.UserCollection;
 import com.example.timetrip.domain.collection.exception.CollectionErrorCode;
@@ -23,6 +27,8 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.imageio.ImageIO;
@@ -30,11 +36,15 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.Optional;
+import java.util.ArrayList;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -54,12 +64,65 @@ class SelfiePhotoCommandServiceImplTest {
     @Mock
     private SelfiePhotoRepository selfiePhotoRepository;
     @Mock
+    private CollagePhotoRepository collagePhotoRepository;
+    @Mock
     private FileStorageService fileStorageService;
 
     @InjectMocks
     private SelfiePhotoCommandServiceImpl selfiePhotoCommandService;
 
     private final User user = User.builder().id(1L).build();
+
+    @Test
+    void delete_removesPhotoFromAlbumAndCollageSelection() {
+        Spot spot = Spot.builder().id(1L).nameKo("장소").build();
+        CollectionItem item = CollectionItem.builder().id(10L).nameKo("인물").spot(spot).build();
+        UserCollection acquired = UserCollection.builder().collectionItem(item).build();
+        SelfiePhoto photo = SelfiePhoto.builder().id(42L).user(user).userCollection(acquired)
+                .photoUrl("selfie/photo.png").build();
+        List<SelfiePhoto> rows = new ArrayList<>(List.of(photo));
+        when(collectionItemRepository.findById(10L)).thenReturn(Optional.of(item));
+        when(selfiePhotoRepository.findByIdWithUser(42L)).thenReturn(Optional.of(photo));
+        when(selfiePhotoRepository.findAllByUserIdAndCollectionItemIdWithAlbumData(1L, 10L))
+                .thenAnswer(invocation -> List.copyOf(rows));
+        when(selfiePhotoRepository.findAllByUserIdWithAlbumData(1L))
+                .thenAnswer(invocation -> List.copyOf(rows));
+        when(fileStorageService.createSelfiePhotoUrl("selfie/photo.png", 42L)).thenReturn("/photo");
+        doAnswer(invocation -> {
+            rows.remove(photo);
+            return null;
+        }).when(selfiePhotoRepository).delete(photo);
+
+        var album = new AlbumQueryServiceImpl(collectionItemRepository, selfiePhotoRepository, fileStorageService);
+        var collage = new CollageQueryServiceImpl(selfiePhotoRepository, null, collagePhotoRepository, null,
+                fileStorageService);
+        assertThat(album.getPhotos(user, 10L, "ko").photos()).hasSize(1);
+        assertThat(collage.getSelfiePhotoOptions(user, null, null, "ko").selfiePhotos()).hasSize(1);
+
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            selfiePhotoCommandService.delete(user, 42L);
+            verify(collagePhotoRepository).deleteAllBySelfiePhotoId(42L);
+            verify(fileStorageService, never()).deleteSelfiePhoto(any());
+            assertThat(album.getPhotos(user, 10L, "ko").photos()).isEmpty();
+            assertThat(collage.getSelfiePhotoOptions(user, null, null, "ko").selfiePhotos()).isEmpty();
+            TransactionSynchronizationManager.getSynchronizations().forEach(TransactionSynchronization::afterCommit);
+            verify(fileStorageService).deleteSelfiePhoto("selfie/photo.png");
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
+    }
+
+    @Test
+    void delete_rejectsAnotherUsersPhoto() {
+        SelfiePhoto photo = SelfiePhoto.builder().id(42L).user(User.builder().id(2L).build()).build();
+        when(selfiePhotoRepository.findByIdWithUser(42L)).thenReturn(Optional.of(photo));
+
+        assertThatThrownBy(() -> selfiePhotoCommandService.delete(user, 42L))
+                .isInstanceOf(SelfieException.class);
+        verify(selfiePhotoRepository, never()).delete(any());
+        verifyNoInteractions(collagePhotoRepository, fileStorageService);
+    }
 
     @Test
     void save_throwsCollectionItemNotAcquired_whenItemNotYetAcquired() {

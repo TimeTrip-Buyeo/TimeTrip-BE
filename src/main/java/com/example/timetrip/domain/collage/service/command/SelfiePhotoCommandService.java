@@ -7,4 +7,6 @@ import com.example.timetrip.domain.user.entity.User;
 public interface SelfiePhotoCommandService {
 
     SelfiePhotoResponseDTO.SelfiePhotoSaveResponse save(User user, SelfiePhotoRequestDTO.SelfiePhotoSaveRequest request);
+
+    void delete(User user, Long selfiePhotoId);
 }

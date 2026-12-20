@@ -82,7 +82,7 @@ public class S3FileStorageService implements FileStorageService {
 
     @Override
     public void deleteSelfiePhoto(String objectKey) {
-        deleteObject(objectKey);
+        s3Client.deleteObject(DeleteObjectRequest.builder().bucket(bucket).key(objectKey).build());
     }
 
     @Override
