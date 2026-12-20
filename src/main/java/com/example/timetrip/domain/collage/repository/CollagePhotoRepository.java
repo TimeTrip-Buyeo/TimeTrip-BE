@@ -10,6 +10,10 @@ import java.util.List;
 
 public interface CollagePhotoRepository extends JpaRepository<CollagePhoto, Long> {
 
+    @Modifying
+    @Query("delete from CollagePhoto collagePhoto where collagePhoto.selfiePhoto.id = :selfiePhotoId")
+    void deleteAllBySelfiePhotoId(@Param("selfiePhotoId") Long selfiePhotoId);
+
     @Query("""
             select collagePhoto
             from CollagePhoto collagePhoto

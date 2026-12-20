@@ -7,6 +7,7 @@ import com.example.timetrip.domain.collage.entity.SelfiePhoto;
 import com.example.timetrip.domain.collage.exception.SelfieErrorCode;
 import com.example.timetrip.domain.collage.exception.SelfieException;
 import com.example.timetrip.domain.collage.repository.SelfiePhotoRepository;
+import com.example.timetrip.domain.collage.repository.CollagePhotoRepository;
 import com.example.timetrip.domain.collection.entity.CollectionItem;
 import com.example.timetrip.domain.collection.entity.CollectionItemPose;
 import com.example.timetrip.domain.collection.entity.UserCollection;
@@ -26,8 +27,11 @@ import com.example.timetrip.domain.story.repository.StoryRepository;
 import com.example.timetrip.domain.user.entity.User;
 import com.example.timetrip.global.storage.FileStorageService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.imageio.ImageIO;
@@ -37,6 +41,7 @@ import java.time.LocalDateTime;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class SelfiePhotoCommandServiceImpl implements SelfiePhotoCommandService {
 
     private final SpotRepository spotRepository;
@@ -45,6 +50,7 @@ public class SelfiePhotoCommandServiceImpl implements SelfiePhotoCommandService 
     private final CollectionItemPoseRepository collectionItemPoseRepository;
     private final UserCollectionRepository userCollectionRepository;
     private final SelfiePhotoRepository selfiePhotoRepository;
+    private final CollagePhotoRepository collagePhotoRepository;
     private final FileStorageService fileStorageService;
 
     @Override
@@ -89,6 +95,29 @@ public class SelfiePhotoCommandServiceImpl implements SelfiePhotoCommandService 
             fileStorageService.deleteSelfiePhoto(photoUrl);
             throw e;
         }
+    }
+
+    @Override
+    @Transactional
+    public void delete(User user, Long selfiePhotoId) {
+        SelfiePhoto photo = selfiePhotoRepository.findByIdWithUser(selfiePhotoId)
+                .filter(found -> found.getUser().getId().equals(user.getId()))
+                .orElseThrow(() -> new SelfieException(SelfieErrorCode.SELFIE_PHOTO_NOT_FOUND));
+
+        collagePhotoRepository.deleteAllBySelfiePhotoId(selfiePhotoId);
+        selfiePhotoRepository.delete(photo);
+
+        String photoUrl = photo.getPhotoUrl();
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                try {
+                    fileStorageService.deleteSelfiePhoto(photoUrl);
+                } catch (RuntimeException e) {
+                    log.warn("Failed to remove stored selfie photo {}", selfiePhotoId, e);
+                }
+            }
+        });
     }
 
     private CollectionItemPose findCollectionItemPose(Long poseId, Long collectionItemId) {
